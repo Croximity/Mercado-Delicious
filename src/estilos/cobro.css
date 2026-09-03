@@ -2,7 +2,9 @@
 
 .caja {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 480px;
+  /* 60 % catalogo / 40 % cobro. minmax(0,...) evita que el contenido
+     ancho de una columna empuje a la otra. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 18px;
   padding: 18px;
   max-width: 1600px;
@@ -11,6 +13,8 @@
 }
 
 /* ------------------------------------------------------------- catalogo */
+
+.catalogo { min-width: 0; }
 
 .catalogo__filtros {
   display: flex;
@@ -22,7 +26,7 @@
 .catalogo__filtros .buscador { max-width: none; }
 .catalogo__filtros .buscador input { padding: 13px 13px 13px 36px; font-size: 15px; }
 
-.categorias { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 3px; }
+.categorias { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 3px; min-width: 0; }
 
 .categoria {
   flex: 0 0 auto;
@@ -124,18 +128,21 @@
 
 /* --------------------------------------------------------------- ticket */
 
+/*
+ * El panel crece con la lista en vez de recortarla. No lleva alto maximo ni
+ * position: sticky a proposito: un elemento pegajoso mas alto que la pantalla
+ * se traba con el borde superior y su parte de abajo (el boton de cobrar)
+ * queda fuera de alcance. Aca scrollea la pagina entera.
+ */
 .ticket {
-  position: sticky;
-  top: 118px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 136px);
   background: var(--papel);
   border: 1px solid var(--linea);
   border-radius: var(--radio);
   box-shadow: var(--sombra);
-  overflow: hidden;
+  overflow: hidden; /* solo para que el contenido respete las esquinas */
 }
 
 .ticket__cabecera {
@@ -149,9 +156,12 @@
 
 .ticket__titulo { font-size: 16px; }
 
-.ticket__lineas { flex: 1; overflow-y: auto; min-height: 0; }
+/*
+/* Altura natural y completa: el cajero ve todos los articulos de un vistazo. */
+.ticket__lineas { flex: 0 0 auto; }
 
 .ticket__sinlineas {
+  flex: 0 0 auto;
   padding: 34px 20px;
   text-align: center;
   color: var(--tinta-suave);
@@ -163,10 +173,10 @@
 
 .linea {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 9px;
-  padding: 10px 14px;
+  gap: 8px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--linea);
 }
 
@@ -176,6 +186,7 @@
 .linea__meta {
   display: flex;
   flex-wrap: wrap;
+  white-space: nowrap;
   align-items: center;
   gap: 4px 7px;
   margin-top: 3px;
@@ -238,7 +249,7 @@
 .linea__numero::-webkit-outer-spin-button,
 .linea__numero::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-.linea__total { font-weight: 700; font-size: 14px; min-width: 74px; text-align: right; }
+.linea__total { font-weight: 700; font-size: 14px; min-width: 68px; text-align: right; white-space: nowrap; }
 
 .linea__quitar {
   width: 24px;
@@ -273,13 +284,13 @@
 
 /* ----------------------------------------------------------------- pago */
 
-.pago { flex: 0 0 auto; padding: 14px 16px 16px; border-top: 1px solid var(--linea); }
-.pago .campo input { font-size: 20px; font-weight: 700; padding: 12px 13px; }
+.pago { flex: 0 0 auto; padding: 12px 16px 14px; border-top: 1px solid var(--linea); }
+.pago .campo input { font-size: 19px; font-weight: 700; padding: 10px 13px; }
 
-.pago__rapido { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+.pago__rapido { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin: 9px 0 10px; }
 
 .pago__billete {
-  padding: 9px 4px;
+  padding: 8px 2px;
   border: 1.5px solid var(--linea);
   border-radius: var(--radio-chico);
   background: var(--papel);
@@ -291,6 +302,8 @@
   transition: background .15s, border-color .15s, color .15s;
 }
 
+.pago__billete { font-size: 13px; }
+
 .pago__billete:hover { border-color: var(--verde-claro); background: var(--verde-suave); color: var(--verde); }
 .pago__billete--exacto { color: var(--verde); border-color: var(--verde-suave); background: var(--verde-suave); }
 
@@ -298,10 +311,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  padding: 10px 14px;
   border-radius: var(--radio-chico);
   background: #f0f3f1;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .pago__cambio span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-media); }
@@ -312,11 +325,16 @@
 .pago__cambio--falta { background: var(--rojo-suave); }
 .pago__cambio--falta strong { font-size: 15px; color: var(--rojo); }
 
-.pago__cobrar { padding: 16px; font-size: 16.5px; }
+.pago__cobrar { padding: 14px; font-size: 16px; }
 
 @media (max-width: 1080px) {
-  .caja { grid-template-columns: 1fr; }
-  .ticket { position: static; max-height: none; }
+  /*
+   * minmax(0, 1fr) y no "1fr": 1fr equivale a minmax(auto, 1fr), y ese "auto"
+   * permite que el contenido mas ancho estire la columna mas alla de la
+   * pantalla. La fila de categorias, con todos los botones en linea, sumaba
+   * unos 700 px y arrastraba la pagina entera hacia la derecha.
+   */
+  .caja { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -384,4 +402,29 @@
   font-size: 13px;
   text-align: center;
   cursor: default;
+}
+
+/* ------------------------------------------------------------------ movil */
+
+@media (max-width: 560px) {
+  /*
+   * La linea pasa a dos filas: datos y quitar arriba, cantidad y total abajo.
+   * Las filas van explicitas: con solo la columna, la colocacion automatica
+   * empuja cada elemento a una fila nueva y quitar termina solo en una tercera.
+   * justify-self impide que la caja de cantidad se estire a todo el ancho.
+   */
+  .linea { grid-template-columns: minmax(0, 1fr) auto; row-gap: 9px; }
+  .linea__datos { grid-column: 1; grid-row: 1; }
+  .linea__quitar { grid-column: 2; grid-row: 1; justify-self: end; }
+  .linea__cantidad { grid-column: 1; grid-row: 2; justify-self: start; }
+  .linea__total { grid-column: 2; grid-row: 2; font-size: 15px; }
+
+  .linea__cantidad button { width: 40px; height: 38px; }
+  .linea__numero { width: 56px; height: 38px; }
+
+  .pago__rapido { gap: 4px; }
+  .pago__billete { font-size: 12.5px; padding: 11px 1px; }
+
+  .rejilla { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; }
+  .producto__foto { height: 88px; }
 }

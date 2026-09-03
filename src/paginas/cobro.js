@@ -23,8 +23,9 @@ const buscador = elemento('buscador');
 const campoRecibido = elemento('recibido');
 const mensajeVacio = elemento('mensaje-vacio');
 
-// Billetes hondurenos de uso corriente, para cobrar sin teclear el monto.
-const DENOMINACIONES = [20, 50, 100, 200, 500];
+// Monedas y billetes hondurenos de uso corriente, para cobrar sin teclear
+// el monto. Con "Exacto" delante son 10 botones: dos filas justas de cinco.
+const DENOMINACIONES = [1, 2, 5, 10, 20, 50, 100, 200, 500];
 
 let sesion = null;
 let productos = [];

@@ -143,3 +143,38 @@
 }
 
 .miniatura.con-foto { background-image: none; }
+
+/* ------------------------------------------------------------------ movil */
+
+@media (max-width: 820px) {
+  .panel-superior { flex-wrap: wrap; gap: 10px 12px; padding: 10px 14px; }
+  .panel-superior__logo { font-size: 15px; }
+  .panel-superior__logo span { width: 30px; height: 30px; font-size: 16px; }
+  .panel-superior__espacio { display: none; }
+  .panel-superior__usuario { margin-left: auto; }
+
+  /* La navegacion baja a su propia fila y ocupa el ancho: se toca sin apuntar. */
+  .panel-superior__nav { order: 3; width: 100%; margin-left: 0; }
+  .panel-superior__enlace { flex: 1; text-align: center; padding: 11px 8px; }
+
+  /*
+   * Los botones de hardware quedan en una sola fila deslizable. Con wrap se
+   * apilaban en tres filas y se comian media pantalla del telefono.
+   */
+  .hardware { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding: 9px 14px; }
+  .hardware::-webkit-scrollbar { display: none; }
+  .hardware__estado, .hardware .boton--chico { flex: 0 0 auto; }
+  .hardware__acciones { margin-left: 0; flex-wrap: nowrap; }
+
+  .col-foto { width: 58px; }
+}
+
+/*
+ * En pantallas muy angostas el nombre del negocio se lleva una fila entera y
+ * empuja "Cerrar sesion" a la siguiente. Se deja solo el icono: font-size 0
+ * apaga el texto suelto del contenedor y el span recupera su tamano.
+ */
+@media (max-width: 560px) {
+  .panel-superior__logo { font-size: 0; gap: 0; }
+  .panel-superior__logo span { font-size: 17px; }
+}

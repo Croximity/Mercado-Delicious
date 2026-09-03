@@ -1,4 +1,4 @@
-import { observarAutenticacion, obtenerSesion } from '../firebase/auth.js';
+import { observarAutenticacion, obtenerSesion, cerrarSesion } from '../firebase/auth.js';
 
 /** El administrador trabaja en inventario; el cajero vive en la caja. */
 export function paginaInicial(rol) {
@@ -35,6 +35,14 @@ export function protegerPagina({ requiereSesion = true, destino = '/index.html' 
       }
 
       const sesion = await obtenerSesion(usuario);
+
+      // Sin rol asignado no se puede operar: las reglas niegan todo. Pasa con
+      // cuentas creadas por fuera del alta del administrador.
+      if (!sesion.rol) {
+        await cerrarSesion();
+        window.location.replace('/index.html?sinrol=1');
+        return;
+      }
 
       if (!requiereSesion) {
         window.location.replace(paginaInicial(sesion.rol));

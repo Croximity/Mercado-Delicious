@@ -4,7 +4,7 @@
 .acceso {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 
 .acceso__marca {
@@ -155,7 +155,7 @@
 @keyframes girar { to { transform: rotate(360deg); } }
 
 @media (max-width: 900px) {
-  .acceso { grid-template-columns: 1fr; }
+  .acceso { grid-template-columns: minmax(0, 1fr); }
   .acceso__marca { padding: 28px; gap: 24px; }
   .acceso__lema h1 { font-size: 28px; }
   .acceso__lema p { display: none; }

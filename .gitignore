@@ -3,6 +3,9 @@ dist/
 .firebase/
 *.log
 
+# Volcados de datos: se generan con scripts/_exportar y no van al repositorio
+respaldo/
+
 # Credenciales: NUNCA subir al repositorio
 serviceAccountKey.json
 .env

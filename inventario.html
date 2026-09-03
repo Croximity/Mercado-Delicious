@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10603a">
-  <title>Inventario · Mercadito Delicious</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <title>Inventario · Delicius Condimentos</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧂</text></svg>">
   <link rel="stylesheet" href="/src/estilos/base.css">
   <link rel="stylesheet" href="/src/estilos/shell.css">
   <link rel="stylesheet" href="/src/estilos/inventario.css">
 </head>
 <body>
   <header class="panel-superior">
-    <div class="panel-superior__logo"><span>🛒</span> Mercadito Delicious</div>
+    <div class="panel-superior__logo"><span>🧂</span> Delicius Condimentos</div>
     <nav class="panel-superior__nav">
       <a class="panel-superior__enlace panel-superior__enlace--activo" href="/inventario.html">Inventario</a>
       <a class="panel-superior__enlace" href="/cobro.html">Cobro</a>
@@ -163,8 +163,15 @@
               </div>
               <div class="foto__controles">
                 <input type="file" id="foto-archivo" accept="image/*" hidden>
-                <button type="button" class="boton boton--suave boton--chico" id="foto-elegir">Elegir imagen</button>
-                <button type="button" class="boton boton--suave boton--chico" id="foto-quitar">Quitar</button>
+                <!-- capture abre la camara del telefono en vez del explorador -->
+                <input type="file" id="foto-camara" accept="image/*" capture="environment" hidden>
+
+                <div class="foto__botones">
+                  <button type="button" class="boton boton--suave boton--chico" id="foto-elegir">Elegir imagen</button>
+                  <button type="button" class="boton boton--suave boton--chico oculto" id="foto-tomar">📷 Tomar foto</button>
+                  <button type="button" class="boton boton--suave boton--chico" id="foto-quitar">Quitar</button>
+                </div>
+
                 <span class="campo__ayuda" id="foto-detalle">Se reduce a 320 px antes de guardarse.</span>
               </div>
             </div>

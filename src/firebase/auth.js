@@ -8,7 +8,7 @@ import { auth, db } from './config.js';
 
 // Si el usuario escribe solo "admin" o "cajero" completamos el dominio,
 // para que en la caja no tengan que teclear el correo completo.
-export const DOMINIO = 'mercadodelicious.com';
+export const DOMINIO = 'deliciuscondimentos.com';
 
 export function normalizarCorreo(entrada) {
   const valor = String(entrada || '').trim().toLowerCase();
@@ -28,9 +28,18 @@ export function cerrarSesion() {
 
 // El rol viaja como custom claim. Si por algo no esta, caemos al doc usuarios/{uid}.
 export async function obtenerSesion(usuario, { refrescar = false } = {}) {
-  const token = await usuario.getIdTokenResult(refrescar);
+  let token = await usuario.getIdTokenResult(refrescar);
   let rol = token.claims.rol || null;
   let nombre = token.claims.nombre || null;
+
+  // El rol se asigna del lado del servidor: un token emitido antes de esa
+  // asignacion no lo trae. Antes de darlo por perdido forzamos una renovacion,
+  // porque sin rol las reglas de Firestore niegan todo.
+  if (!rol) {
+    token = await usuario.getIdTokenResult(true);
+    rol = token.claims.rol || null;
+    nombre = nombre || token.claims.nombre || null;
+  }
 
   if (!rol || !nombre) {
     try {
@@ -48,7 +57,7 @@ export async function obtenerSesion(usuario, { refrescar = false } = {}) {
     uid: usuario.uid,
     correo: usuario.email,
     nombre: nombre || usuario.email.split('@')[0],
-    rol: rol || 'cajero',
+    rol,
     esAdministrador: rol === 'administrador',
   };
 }

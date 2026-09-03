@@ -22,7 +22,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const rutaLlave = process.env.FIREBASE_LLAVE || join(raiz, 'serviceAccountKey.json');
 
-const DOMINIO = 'mercadodelicious.com';
+const DOMINIO = 'deliciuscondimentos.com';
 
 const USUARIOS = [
   {
@@ -41,15 +41,16 @@ const USUARIOS = [
 
 function credenciales() {
   if (existsSync(rutaLlave)) {
-    return cert(JSON.parse(readFileSync(rutaLlave, 'utf8')));
+    const datos = JSON.parse(readFileSync(rutaLlave, 'utf8'));
+    return { credencial: cert(datos), proyecto: datos.project_id };
   }
   if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    return applicationDefault();
+    return { credencial: applicationDefault(), proyecto: process.env.GOOGLE_CLOUD_PROJECT };
   }
   console.error(`
 No se encontro la llave de la cuenta de servicio.
 
-  1. Abra https://console.firebase.google.com/project/mercado-delicious/settings/serviceaccounts/adminsdk
+  1. Abra https://console.firebase.google.com/project/delicius-condimentos/settings/serviceaccounts/adminsdk
   2. Presione "Generar nueva clave privada".
   3. Guarde el archivo como serviceAccountKey.json en la raiz del proyecto.
      (ya esta en .gitignore, no se sube al repositorio)
@@ -58,7 +59,8 @@ No se encontro la llave de la cuenta de servicio.
   process.exit(1);
 }
 
-initializeApp({ credential: credenciales(), projectId: 'mercado-delicious' });
+const llave = credenciales();
+initializeApp({ credential: llave.credencial, projectId: llave.proyecto });
 
 const auth = getAuth();
 const db = getFirestore();
@@ -99,7 +101,7 @@ async function asegurarUsuario({ correo, clave, nombre, rol }) {
 }
 
 async function principal() {
-  console.log('\nCreando usuarios de Mercadito Delicious...\n');
+  console.log('\nCreando usuarios de Delicius Condimentos...\n');
 
   const creados = [];
   for (const usuario of USUARIOS) {

@@ -1,10 +1,10 @@
-# Mercadito Delicious — Punto de venta e inventario
+# Delicius Condimentos — Punto de venta e inventario
 
-Aplicacion web con Firebase (Auth + Firestore + Hosting) para una abarroteria.
+Aplicacion web con Firebase (Auth + Firestore + Hosting) para el negocio.
 Pensada para funcionar en la caja con **lectora de codigo de barras**,
 **impresora termica de tickets** y **cajon de dinero**.
 
-Proyecto Firebase: `mercado-delicious`
+Proyecto Firebase: `delicius-condimentos`
 
 ## Que hay hasta ahora
 
@@ -43,8 +43,8 @@ npm run usuarios
 
 | Rol | Usuario | Contrasena |
 |---|---|---|
-| Administrador | `admin@mercadodelicious.com` | `Admin2026*` |
-| Cajero | `cajero@mercadodelicious.com` | `Cajero2026*` |
+| Administrador | `admin@deliciuscondimentos.com` | `Admin2026*` |
+| Cajero | `cajero@deliciuscondimentos.com` | `Cajero2026*` |
 
 El script es idempotente: correrlo de nuevo repone una contrasena olvidada.
 Se pueden cambiar con `CLAVE_ADMIN=... CLAVE_CAJERO=... npm run usuarios`.
@@ -66,7 +66,7 @@ firebase login
 npm run deploy       # build + hosting + reglas de Firestore
 ```
 
-Queda en `https://mercado-delicious.web.app`.
+Queda en `https://delicius-condimentos.web.app`.
 
 ## Roles
 

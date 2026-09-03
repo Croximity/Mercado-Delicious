@@ -12,6 +12,14 @@ const cajaError = document.getElementById('mensaje-error');
 // Si ya hay sesion abierta, no tiene sentido pedir la contrasena otra vez.
 protegerPagina({ requiereSesion: false });
 
+// La guardia devuelve aqui con ?sinrol=1 a las cuentas sin rol asignado.
+if (new URLSearchParams(window.location.search).has('sinrol')) {
+  mostrarError(
+    'Esta cuenta no tiene un rol asignado y no puede operar el sistema. ' +
+      'Solicite al administrador que la registre.'
+  );
+}
+
 botonVer.addEventListener('click', () => {
   const oculta = campoClave.type === 'password';
   campoClave.type = oculta ? 'text' : 'password';

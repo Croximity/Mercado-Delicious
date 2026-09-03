@@ -9,6 +9,7 @@ import {
   ajustarExistencia,
   escucharProductos,
   obtenerProducto,
+  existeProducto,
   normalizarCodigo,
   generarCodigoInterno,
   estaAgotado,
@@ -46,6 +47,8 @@ const mensajeVacio = elemento('mensaje-vacio');
 const buscador = elemento('buscador');
 const modal = elemento('modal-producto');
 
+const AVISO_PENDIENTE = 'mercado.inventario.aviso';
+
 let sesion = null;
 let productos = [];
 let codigoEnEdicion = null;
@@ -64,6 +67,7 @@ sesionLista.then((datos) => {
   elemento('rol-usuario').textContent = sesion.rol;
   document.body.dataset.rol = sesion.rol;
 
+  mostrarAvisoPendiente();
   llenarSelectores();
   prepararFormulario();
   prepararHardware();
@@ -75,6 +79,14 @@ sesionLista.then((datos) => {
     elemento('nota-rol').classList.remove('oculto');
   }
 });
+
+/** Muestra el aviso que quedo guardado antes de la recarga posterior a guardar. */
+function mostrarAvisoPendiente() {
+  const mensaje = sessionStorage.getItem(AVISO_PENDIENTE);
+  if (!mensaje) return;
+  sessionStorage.removeItem(AVISO_PENDIENTE);
+  exito(mensaje);
+}
 
 function llenarSelectores() {
   const categoria = elemento('categoria');
@@ -175,12 +187,12 @@ function filaProducto(producto) {
       </td>
       <td class="celda-codigo">${escaparHtml(producto.codigoBarras)}</td>
       <td class="celda-nombre">${escaparHtml(producto.nombre)}${descripcion}</td>
-      <td>${escaparHtml(producto.categoria || '—')}</td>
-      <td class="der">${formatearDinero(producto.precioCompra)}</td>
-      <td class="der"><strong>${formatearDinero(producto.precioVenta)}</strong></td>
-      <td class="cen">${Number(producto.existencia) || 0} <small>${escaparHtml(producto.unidad || '')}</small></td>
-      <td class="cen">${estado}</td>
-      <td>
+      <td class="celda-categoria">${escaparHtml(producto.categoria || '—')}</td>
+      <td class="der celda-compra" data-etiqueta="Compra">${formatearDinero(producto.precioCompra)}</td>
+      <td class="der celda-venta" data-etiqueta="Venta"><strong>${formatearDinero(producto.precioVenta)}</strong></td>
+      <td class="cen celda-existencia" data-etiqueta="Existencia">${Number(producto.existencia) || 0} <small>${escaparHtml(producto.unidad || '')}</small></td>
+      <td class="cen celda-estado">${estado}</td>
+      <td class="celda-acciones">
         <div class="acciones-fila">
           <button type="button" data-accion="etiqueta" title="Imprimir etiqueta">🏷️</button>
           <button type="button" data-accion="ajustar" title="Entrada / salida de existencia">📦</button>
@@ -279,24 +291,37 @@ async function guardar(evento) {
   try {
     const codigo = codigoEnEdicion || datos.codigoBarras;
 
+    // En alta comprobamos que el codigo este libre ANTES de tocar la imagen:
+    // como la foto se escribe primero, un codigo repetido pisaria la de otro.
+    if (!codigoEnEdicion && (await existeProducto(codigo))) {
+      throw new Error(`Ya existe un producto con el codigo ${codigo}.`);
+    }
+
+    // La foto va antes que el producto a proposito. El listener de productos
+    // redibuja la fila en cuanto cambia el documento, y si la imagen se
+    // guardara despues, ese redibujo usaria la foto vieja (o ninguna) y ahi
+    // se quedaria hasta recargar.
+    if (fotoTocada) {
+      if (fotoActual) await guardarImagen(codigo, fotoActual);
+      else await eliminarImagen(codigo);
+    }
+
     if (codigoEnEdicion) {
       await actualizarProducto(codigoEnEdicion, datos, sesion);
     } else {
       await crearProducto(datos, sesion);
     }
 
-    // La imagen va en su propia coleccion, asi que se guarda aparte.
-    if (fotoTocada) {
-      if (fotoActual) await guardarImagen(codigo, fotoActual);
-      else await eliminarImagen(codigo);
-    }
+    const mensaje = codigoEnEdicion
+      ? `Producto "${datos.nombre}" actualizado.`
+      : `Producto "${datos.nombre}" agregado al inventario.`;
 
-    exito(
-      codigoEnEdicion
-        ? `Producto "${datos.nombre}" actualizado.`
-        : `Producto "${datos.nombre}" agregado al inventario.`
-    );
     cerrarModal();
+
+    // Recarga pedida para ver los cambios reflejados de una. El aviso viaja
+    // en sessionStorage para que sobreviva a la recarga.
+    sessionStorage.setItem(AVISO_PENDIENTE, mensaje);
+    window.location.reload();
   } catch (fallo) {
     console.error('Error guardando el producto:', fallo);
     avisarError(fallo.message || 'No se pudo guardar el producto.');
@@ -546,35 +571,61 @@ async function imprimirEtiquetaDe(producto) {
 
 function prepararFoto() {
   const archivo = elemento('foto-archivo');
+  const camara = elemento('foto-camara');
 
   elemento('foto-elegir').addEventListener('click', () => archivo.click());
-
-  archivo.addEventListener('change', async () => {
-    const seleccionado = archivo.files?.[0];
-    if (!seleccionado) return;
-
-    try {
-      const antes = Math.round(seleccionado.size / 1024);
-      fotoActual = await comprimirImagen(seleccionado);
-      fotoTocada = true;
-      mostrarFoto(fotoActual);
-
-      const despues = Math.round((fotoActual.length * 3) / 4 / 1024);
-      elemento('foto-detalle').textContent = `${antes} KB reducidos a ${despues} KB.`;
-    } catch (fallo) {
-      console.error('Error procesando la imagen:', fallo);
-      avisarError(fallo.message || 'No se pudo procesar la imagen.');
-    } finally {
-      // Permite volver a elegir el mismo archivo si hizo falta corregir algo.
-      archivo.value = '';
-    }
-  });
-
+  elemento('foto-tomar').addEventListener('click', () => camara.click());
   elemento('foto-quitar').addEventListener('click', () => {
     fotoActual = null;
     fotoTocada = true;
     mostrarFoto(null);
   });
+
+  // Los dos inputs (galeria y camara) hacen exactamente lo mismo al volver.
+  for (const entrada of [archivo, camara]) {
+    entrada.addEventListener('change', () => procesarArchivo(entrada));
+  }
+
+  mostrarBotonCamara();
+}
+
+async function procesarArchivo(entrada) {
+  const seleccionado = entrada.files?.[0];
+  if (!seleccionado) return;
+
+  try {
+    const antes = Math.round(seleccionado.size / 1024);
+    fotoActual = await comprimirImagen(seleccionado);
+    fotoTocada = true;
+    mostrarFoto(fotoActual);
+
+    const despues = Math.round((fotoActual.length * 3) / 4 / 1024);
+    elemento('foto-detalle').textContent = `${antes} KB reducidos a ${despues} KB.`;
+  } catch (fallo) {
+    console.error('Error procesando la imagen:', fallo);
+    avisarError(fallo.message || 'No se pudo procesar la imagen.');
+  } finally {
+    // Permite volver a elegir el mismo archivo si hizo falta corregir algo.
+    entrada.value = '';
+  }
+}
+
+/**
+ * "Tomar foto" solo aparece si el equipo tiene camara. enumerateDevices()
+ * informa los tipos de dispositivo sin pedir permiso (las etiquetas vienen
+ * vacias, pero el kind es suficiente para saber si hay una).
+ */
+async function mostrarBotonCamara() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+
+  try {
+    const dispositivos = await navigator.mediaDevices.enumerateDevices();
+    if (dispositivos.some((d) => d.kind === 'videoinput')) {
+      elemento('foto-tomar').classList.remove('oculto');
+    }
+  } catch (fallo) {
+    console.warn('No se pudo consultar la camara:', fallo);
+  }
 }
 
 function mostrarFoto(datos) {

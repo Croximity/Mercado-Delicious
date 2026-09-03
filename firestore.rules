@@ -21,6 +21,16 @@ service cloud.firestore {
       return autenticado() && rol() == 'cajero';
     }
 
+    /*
+     * Estar autenticado NO alcanza. La apiKey viaja en el bundle (es publica
+     * por diseno) y con ella cualquiera puede darse de alta contra la API de
+     * Firebase sin pasar por el login. Esa cuenta no tendria rol, asi que
+     * exigiendo el claim solo entran los usuarios que creo el administrador.
+     */
+    function autorizado() {
+      return autenticado() && (rol() == 'administrador' || rol() == 'cajero');
+    }
+
     // Solo cambian los campos indicados (usado para que el cajero mueva existencias)
     function soloCampos(campos) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
@@ -36,7 +46,7 @@ service cloud.firestore {
 
     // ---------- productos ----------
     match /productos/{codigo} {
-      allow read: if autenticado();
+      allow read: if autorizado();
       allow create, delete: if esAdministrador();
       allow update: if esAdministrador()
                     || (esCajero() && soloCampos(['existencia', 'actualizadoEn', 'actualizadoPor']));
@@ -45,15 +55,15 @@ service cloud.firestore {
     // ---------- imagenes de producto ----------
     // Van aparte de productos para que las listas no arrastren las fotos.
     match /imagenes/{codigo} {
-      allow read: if autenticado();
+      allow read: if autorizado();
       allow write: if esAdministrador();
     }
 
     // ---------- ventas ----------
     // Se crean y no se tocan mas: un ticket cobrado no se edita ni se borra.
     match /ventas/{id} {
-      allow read: if autenticado();
-      allow create: if autenticado()
+      allow read: if autorizado();
+      allow create: if autorizado()
                     && request.resource.data.usuarioUid == request.auth.uid;
       allow update, delete: if false;
     }
@@ -61,13 +71,13 @@ service cloud.firestore {
     // ---------- contadores ----------
     // Correlativo de ticket. Se toca solo dentro de la transaccion de cobro.
     match /contadores/{nombre} {
-      allow read, write: if autenticado();
+      allow read, write: if autorizado();
     }
 
     // ---------- movimientos de inventario (bitacora) ----------
     match /movimientos/{id} {
-      allow read: if autenticado();
-      allow create: if autenticado()
+      allow read: if autorizado();
+      allow create: if autorizado()
                     && request.resource.data.usuarioUid == request.auth.uid;
       allow update, delete: if false;
     }

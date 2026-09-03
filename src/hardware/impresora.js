@@ -20,7 +20,7 @@ const CLAVE_MODO = 'mercado.impresora.modo';
 const ANCHO_TICKET = 42; // caracteres por linea en papel de 80 mm, fuente A
 
 export const NEGOCIO = {
-  nombre: 'MERCADITO DELICIOUS',
+  nombre: 'DELICIUS CONDIMENTOS',
   direccion: 'Direccion del negocio',
   telefono: 'Tel: 0000-0000',
   rtn: 'RTN: 0000-0000-000000',

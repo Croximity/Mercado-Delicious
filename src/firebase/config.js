@@ -1,4 +1,4 @@
-// Configuracion del proyecto Firebase "mercado-delicious".
+// Configuracion del proyecto Firebase "delicius-condimentos".
 // Estas claves son publicas por diseno (viajan en el bundle del navegador);
 // la seguridad real vive en firestore.rules y en las restricciones de la API key.
 import { initializeApp } from 'firebase/app';
@@ -6,13 +6,12 @@ import { getAuth, browserLocalPersistence, setPersistence } from 'firebase/auth'
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyC7EqMcb52zfE4GCk4crK-2tJFgpV_6l38',
-  authDomain: 'mercado-delicious.firebaseapp.com',
-  projectId: 'mercado-delicious',
-  storageBucket: 'mercado-delicious.firebasestorage.app',
-  messagingSenderId: '844421441082',
-  appId: '1:844421441082:web:ecd218944be5814dccb703',
-  measurementId: 'G-8GRWVBV9GP',
+  apiKey: 'AIzaSyAEVWNlClFQ1Y-80yDYKxk12jc3q_gRJUQ',
+  authDomain: 'delicius-condimentos.firebaseapp.com',
+  projectId: 'delicius-condimentos',
+  storageBucket: 'delicius-condimentos.firebasestorage.app',
+  messagingSenderId: '942285624602',
+  appId: '1:942285624602:web:fd72d6c1b13b81b4f208a3',
 };
 
 export const app = initializeApp(firebaseConfig);
