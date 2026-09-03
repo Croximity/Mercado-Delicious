@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Cobro · Mercadito Delicious</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/shell.css">
+  <link rel="stylesheet" href="/src/estilos/cobro.css">
+</head>
+<body>
+  <header class="panel-superior">
+    <div class="panel-superior__logo"><span>🛒</span> Mercadito Delicious</div>
+    <nav class="panel-superior__nav">
+      <a class="panel-superior__enlace" href="/inventario.html">Inventario</a>
+      <a class="panel-superior__enlace panel-superior__enlace--activo" href="/cobro.html">Cobro</a>
+    </nav>
+    <div class="panel-superior__espacio"></div>
+    <div class="panel-superior__usuario">
+      <strong id="nombre-usuario">—</strong>
+      <small id="rol-usuario">—</small>
+    </div>
+    <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
+  </header>
+
+  <div class="hardware">
+    <div class="hardware__estado" title="Dispare la lectora sobre esta pagina para agregar al cobro">
+      <span class="hardware__punto hardware__punto--activo"></span>
+      <span>Lectora lista</span>
+    </div>
+    <div class="hardware__estado">
+      <span class="hardware__punto" id="punto-impresora"></span>
+      <span id="texto-impresora">Impresora: navegador</span>
+    </div>
+    <div class="hardware__acciones">
+      <button type="button" class="boton boton--chico" id="conectar-serial">Conectar impresora (serie)</button>
+      <button type="button" class="boton boton--chico" id="abrir-cajon">Abrir cajon</button>
+      <button type="button" class="boton boton--chico" id="simular-lectura">Simular lectura</button>
+    </div>
+  </div>
+
+  <main class="caja">
+    <!-- Catalogo -->
+    <section class="catalogo">
+      <div class="catalogo__filtros">
+        <div class="buscador">
+          <input type="search" id="buscador" placeholder="Buscar producto por nombre o codigo" autocomplete="off">
+        </div>
+        <div class="categorias" id="categorias"></div>
+      </div>
+
+      <div class="rejilla" id="rejilla"></div>
+
+      <div class="vacio oculto" id="mensaje-vacio">
+        <span class="vacio__icono">📦</span>
+        <span id="texto-vacio">Cargando productos…</span>
+      </div>
+    </section>
+
+    <!-- Cobro -->
+    <aside class="ticket">
+      <div class="ticket__cabecera">
+        <h2 class="ticket__titulo">Cobro</h2>
+        <button type="button" class="boton boton--suave boton--chico" id="vaciar">Vaciar</button>
+      </div>
+
+      <div class="ticket__lineas" id="lineas"></div>
+
+      <div class="ticket__sinlineas" id="sin-lineas">
+        <span>🧾</span>
+        <p>Escanee un producto o toquelo en la lista para agregarlo.</p>
+      </div>
+
+      <div class="ticket__totales">
+        <div class="ticket__fila"><span>Subtotal</span><span id="total-subtotal">—</span></div>
+        <div class="ticket__fila ticket__fila--suave"><span>ISV incluido</span><span id="total-isv">—</span></div>
+        <div class="ticket__fila ticket__fila--grande"><span>TOTAL</span><span id="total-general">—</span></div>
+      </div>
+
+      <div class="pago">
+        <div class="campo">
+          <label class="campo__etiqueta" for="recibido">Efectivo recibido</label>
+          <input id="recibido" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+        </div>
+
+        <div class="pago__rapido" id="pago-rapido"></div>
+
+        <div class="pago__cambio" id="caja-cambio">
+          <span>Cambio</span>
+          <strong id="total-cambio">—</strong>
+        </div>
+
+        <button type="button" class="boton boton--bloque pago__cobrar" id="cobrar" disabled>
+          Cobrar e imprimir
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="/src/paginas/cobro.js"></script>
+</body>
+</html>

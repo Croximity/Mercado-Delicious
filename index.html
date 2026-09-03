@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16794a">
+  <title>Ingresar · Mercadito Delicious</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/login.css">
+</head>
+<body>
+  <main class="acceso">
+    <section class="acceso__marca">
+      <div class="acceso__logo"><span>🛒</span> Mercadito Delicious</div>
+
+      <div class="acceso__lema">
+        <h1>Sistema de punto de venta e inventario</h1>
+        <p>
+          Controle sus productos, existencias y ventas desde un solo lugar.
+          Compatible con lectora de codigo de barras, impresora de tickets y
+          cajon de dinero.
+        </p>
+      </div>
+
+      <div class="acceso__equipos">
+        <div class="acceso__equipo">📷 Lectora de codigo</div>
+        <div class="acceso__equipo">🧾 Impresora de tickets</div>
+        <div class="acceso__equipo">💰 Cajon de dinero</div>
+      </div>
+    </section>
+
+    <section class="acceso__panel">
+      <form class="acceso__formulario" id="formulario-acceso" novalidate>
+        <h2>Iniciar sesion</h2>
+        <p class="acceso__intro">Ingrese con el usuario que le asigno el administrador.</p>
+
+        <div class="acceso__campos">
+          <div class="campo">
+            <label class="campo__etiqueta" for="usuario">Usuario</label>
+            <input
+              id="usuario"
+              name="usuario"
+              type="text"
+              autocomplete="username"
+              placeholder="admin o cajero"
+              spellcheck="false"
+              autocapitalize="off"
+              required
+              autofocus>
+            <span class="campo__ayuda">Puede escribir solo el usuario o el correo completo.</span>
+          </div>
+
+          <div class="campo acceso__clave">
+            <label class="campo__etiqueta" for="clave">Contrasena</label>
+            <input
+              id="clave"
+              name="clave"
+              type="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required>
+            <button type="button" class="acceso__ver" id="ver-clave" aria-label="Mostrar contrasena">Ver</button>
+          </div>
+        </div>
+
+        <div class="acceso__error" id="mensaje-error" role="alert"></div>
+
+        <button type="submit" class="boton boton--bloque acceso__enviar" id="boton-entrar">
+          Entrar
+        </button>
+
+        <p class="acceso__pie">
+          El registro de usuarios esta deshabilitado. Solo el
+          <strong>administrador</strong> puede crear cuentas nuevas.
+        </p>
+      </form>
+    </section>
+  </main>
+
+  <script type="module" src="/src/paginas/login.js"></script>
+</body>
+</html>

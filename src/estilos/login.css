@@ -1,0 +1,162 @@
+/* Pantalla de acceso. Pensada para pantalla de caja: campos grandes,
+   contraste alto y foco automatico para entrar solo con el teclado. */
+
+.acceso {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+}
+
+.acceso__marca {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 48px;
+  color: #fff;
+  background: linear-gradient(150deg, #10603a 0%, #16794a 45%, #1f9c60 100%);
+  overflow: hidden;
+}
+
+.acceso__marca::after {
+  content: "";
+  position: absolute;
+  right: -140px;
+  bottom: -160px;
+  width: 460px;
+  height: 460px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .07);
+}
+
+.acceso__logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.acceso__logo span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .16);
+  font-size: 24px;
+}
+
+.acceso__lema { position: relative; z-index: 1; max-width: 420px; }
+.acceso__lema h1 { font-size: 38px; line-height: 1.15; margin-bottom: 14px; }
+.acceso__lema p { font-size: 15.5px; line-height: 1.6; color: rgba(255, 255, 255, .85); }
+
+.acceso__equipos {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.acceso__equipo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .14);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.acceso__panel {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  background: var(--papel);
+}
+
+.acceso__formulario { width: min(400px, 100%); }
+.acceso__formulario h2 { font-size: 27px; margin-bottom: 6px; }
+
+.acceso__intro {
+  color: var(--tinta-media);
+  font-size: 14.5px;
+  margin-bottom: 28px !important;
+}
+
+.acceso__campos { display: flex; flex-direction: column; gap: 18px; }
+.acceso__campos input { padding: 14px 14px; font-size: 16px; }
+
+.acceso__clave { position: relative; }
+.acceso__clave input { padding-right: 54px; }
+
+.acceso__ver {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radio-chico);
+  background: transparent;
+  color: var(--tinta-media);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acceso__ver:hover { background: #f2f4f3; }
+
+.acceso__error {
+  display: none;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: var(--radio-chico);
+  border-left: 4px solid var(--rojo);
+  background: var(--rojo-suave);
+  color: #8e2020;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.acceso__error.visible { display: block; }
+
+.acceso__enviar { margin-top: 26px; padding: 15px; font-size: 16px; }
+
+.acceso__pie {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--linea);
+  font-size: 13px;
+  color: var(--tinta-suave);
+  line-height: 1.6;
+}
+
+.acceso__pie strong { color: var(--tinta-media); }
+
+/* El boton muestra un giro mientras Firebase responde. */
+.cargando { position: relative; color: transparent !important; pointer-events: none; }
+
+.cargando::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: girar .7s linear infinite;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (max-width: 900px) {
+  .acceso { grid-template-columns: 1fr; }
+  .acceso__marca { padding: 28px; gap: 24px; }
+  .acceso__lema h1 { font-size: 28px; }
+  .acceso__lema p { display: none; }
+}

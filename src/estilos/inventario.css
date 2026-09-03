@@ -1,0 +1,175 @@
+/* Pantalla de inventario. */
+
+/* ------------------------------------------------------------ contenido */
+
+.contenido {
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.formulario { display: flex; flex-direction: column; gap: 15px; }
+.formulario__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.formulario__acciones { display: flex; gap: 10px; margin-top: 4px; }
+.formulario__acciones .boton { flex: 1; }
+
+/* El campo de codigo es donde cae la lectura de la pistola. */
+.campo-codigo { position: relative; }
+
+.campo-codigo input {
+  padding-right: 44px;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 15px;
+  letter-spacing: .06em;
+  text-align: left;
+}
+
+.campo-codigo__icono {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
+  font-size: 17px;
+  opacity: .45;
+  pointer-events: none;
+}
+
+.campo-codigo--leido input {
+  border-color: var(--verde-claro);
+  background: var(--verde-suave);
+  animation: destello .5s;
+}
+
+@keyframes destello {
+  0% { box-shadow: 0 0 0 0 rgba(31, 156, 96, .5); }
+  100% { box-shadow: 0 0 0 12px rgba(31, 156, 96, 0); }
+}
+
+/* ------------------------------------------------------------- resumen */
+
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.resumen__dato {
+  padding: 15px 17px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.resumen__valor { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.resumen__etiqueta { font-size: 12px; color: var(--tinta-suave); margin-top: 4px !important; }
+.resumen__dato--alerta .resumen__valor { color: var(--naranja); }
+
+/* --------------------------------------------------------------- tabla */
+
+.buscador { position: relative; flex: 1; max-width: 340px; }
+.buscador input { padding-left: 36px; }
+
+.buscador::before {
+  content: "🔍";
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  opacity: .5;
+}
+
+.tabla-envoltura { overflow-x: auto; }
+
+table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+.tabla th {
+  position: sticky;
+  top: 0;
+  text-align: left;
+  padding: 11px 14px;
+  background: #f7f9f8;
+  border-bottom: 1.5px solid var(--linea);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--tinta-media);
+  white-space: nowrap;
+}
+
+.tabla td { padding: 11px 14px; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+.tabla tbody tr:hover { background: #fafcfb; }
+.tabla tbody tr.resaltada { animation: resaltar 1.6s ease-out; }
+
+@keyframes resaltar {
+  0% { background: #d6f0e2; }
+  100% { background: transparent; }
+}
+
+.tabla .der { text-align: right; }
+.tabla .cen { text-align: center; }
+
+.celda-codigo { font-family: "Consolas", "Courier New", monospace; font-size: 12.5px; color: var(--tinta-media); }
+.celda-nombre { font-weight: 600; }
+.celda-nombre small { display: block; font-weight: 400; font-size: 12px; color: var(--tinta-suave); }
+
+.acciones-fila { display: flex; gap: 6px; justify-content: flex-end; }
+
+.acciones-fila button {
+  padding: 6px 8px;
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  background: var(--papel);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  transition: background .15s, border-color .15s;
+}
+
+.acciones-fila button:hover { background: #f2f5f3; border-color: #c9d4ce; }
+.acciones-fila button:disabled { opacity: .35; cursor: not-allowed; }
+
+.vacio { padding: 60px 20px; text-align: center; color: var(--tinta-suave); }
+.vacio__icono { font-size: 40px; display: block; margin-bottom: 10px; }
+
+/* Al cajero se le ocultan las acciones exclusivas del administrador. */
+body[data-rol="cajero"] .solo-admin { display: none !important; }
+
+@media (max-width: 1080px) {
+  .contenido { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .panel-superior, .hardware, .contenido { padding-left: 14px; padding-right: 14px; }
+  .formulario__fila { grid-template-columns: 1fr; }
+}
+
+/* --------------------------------------------------------------- foto */
+
+.foto { display: flex; gap: 14px; align-items: flex-start; }
+
+.foto__vista {
+  position: relative;
+  flex: 0 0 96px;
+  width: 96px;
+  height: 96px;
+  border: 1.5px dashed var(--linea);
+  border-radius: var(--radio-chico);
+  background: #f7f9f8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.foto__vista img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.foto__vista img.con-foto { display: block; }
+.foto__vacia { font-size: 12px; color: var(--tinta-suave); }
+
+.foto__controles { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; }
+.foto__controles .campo__ayuda { line-height: 1.45; }

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.firebase/
+*.log
+
+# Credenciales: NUNCA subir al repositorio
+serviceAccountKey.json
+.env
+.env.local

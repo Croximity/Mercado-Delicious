@@ -1,7 +1,7 @@
 {
   "name": "proyectomercado",
   "version": "1.0.0",
-  "description": "Proyecto para mercadito delicious",
+  "description": "Punto de venta e inventario para Mercadito Delicious",
   "homepage": "https://github.com/Croximity/Mercado-Delicious#readme",
   "bugs": {
     "url": "https://github.com/Croximity/Mercado-Delicious/issues"
@@ -12,9 +12,21 @@
   },
   "license": "ISC",
   "author": "Juan Chavez",
-  "type": "commonjs",
-  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "usuarios": "node scripts/crear-usuarios.js",
+    "deploy": "npm run build && firebase deploy",
+    "deploy:hosting": "npm run build && firebase deploy --only hosting",
+    "deploy:reglas": "firebase deploy --only firestore:rules"
+  },
+  "dependencies": {
+    "firebase": "^12.18.0"
+  },
+  "devDependencies": {
+    "firebase-admin": "^13.0.2",
+    "vite": "^6.0.7"
   }
 }

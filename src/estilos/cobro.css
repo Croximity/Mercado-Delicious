@@ -1,0 +1,274 @@
+/* Pantalla de cobro. Botones grandes: se opera de pie y con prisa. */
+
+.caja {
+  display: grid;
+  grid-template-columns: 1fr 390px;
+  gap: 18px;
+  padding: 18px;
+  max-width: 1600px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+/* ------------------------------------------------------------- catalogo */
+
+.catalogo__filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.catalogo__filtros .buscador { max-width: none; }
+.catalogo__filtros .buscador input { padding: 13px 13px 13px 36px; font-size: 15px; }
+
+.categorias { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 3px; }
+
+.categoria {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 1.5px solid var(--linea);
+  border-radius: 999px;
+  background: var(--papel);
+  color: var(--tinta-media);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.categoria:hover { border-color: var(--verde-claro); color: var(--verde); }
+
+.categoria--activa {
+  background: var(--verde);
+  border-color: var(--verde);
+  color: #fff;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 12px;
+}
+
+.producto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+  box-shadow: var(--sombra);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .08s, box-shadow .15s, border-color .15s;
+}
+
+.producto:hover { border-color: var(--verde-claro); box-shadow: var(--sombra-alta); }
+.producto:active { transform: scale(.97); }
+
+.producto__foto {
+  width: 100%;
+  height: 104px;
+  border-radius: var(--radio-chico);
+  background-size: 32px;
+}
+
+/* El nombre completo, sin recortar: el cajero tiene que distinguir
+   presentaciones parecidas de un vistazo. */
+.producto__nombre {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.producto__precio { font-size: 17px; font-weight: 700; color: var(--verde); }
+.producto__existencia { font-size: 11.5px; color: var(--tinta-suave); }
+
+.producto--agotado { opacity: .55; }
+.producto--agotado .producto__existencia { color: var(--rojo); font-weight: 700; }
+
+.producto__contador {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--verde);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(20, 32, 26, .3);
+}
+
+/* --------------------------------------------------------------- ticket */
+
+.ticket {
+  position: sticky;
+  top: 118px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 136px);
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.ticket__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.ticket__titulo { font-size: 16px; }
+
+.ticket__lineas { flex: 1; overflow-y: auto; min-height: 0; }
+
+.ticket__sinlineas {
+  padding: 34px 20px;
+  text-align: center;
+  color: var(--tinta-suave);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ticket__sinlineas span { font-size: 32px; display: block; margin-bottom: 8px; }
+
+.linea {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.linea__datos { min-width: 0; }
+.linea__nombre { display: block; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+.linea__precio { font-size: 11.5px; color: var(--tinta-suave); }
+
+.linea__cantidad {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--linea);
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.linea__cantidad button {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: #f4f7f5;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--tinta-media);
+  cursor: pointer;
+}
+
+.linea__cantidad button:hover { background: var(--verde-suave); color: var(--verde); }
+.linea__cantidad span { min-width: 26px; text-align: center; font-weight: 700; font-size: 14px; }
+
+.linea__total { font-weight: 700; font-size: 14px; min-width: 74px; text-align: right; }
+
+.linea__quitar {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tinta-suave);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.linea__quitar:hover { background: var(--rojo-suave); color: var(--rojo); }
+
+/* -------------------------------------------------------------- totales */
+
+.ticket__totales { padding: 13px 16px; border-top: 1px solid var(--linea); background: #fafcfb; }
+
+.ticket__fila { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; padding: 3px 0; }
+.ticket__fila--suave { color: var(--tinta-suave); font-size: 12.5px; }
+
+.ticket__fila--grande {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1.5px dashed var(--linea);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ticket__fila--grande span:last-child { font-size: 24px; color: var(--verde); }
+
+/* ----------------------------------------------------------------- pago */
+
+.pago { padding: 14px 16px 16px; border-top: 1px solid var(--linea); }
+.pago .campo input { font-size: 20px; font-weight: 700; padding: 12px 13px; }
+
+.pago__rapido { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
+
+.pago__billete {
+  padding: 9px 4px;
+  border: 1.5px solid var(--linea);
+  border-radius: var(--radio-chico);
+  background: var(--papel);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tinta-media);
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+.pago__billete:hover { border-color: var(--verde-claro); background: var(--verde-suave); color: var(--verde); }
+.pago__billete--exacto { color: var(--verde); border-color: var(--verde-suave); background: var(--verde-suave); }
+
+.pago__cambio {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: var(--radio-chico);
+  background: #f0f3f1;
+  margin-bottom: 12px;
+}
+
+.pago__cambio span { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-media); }
+.pago__cambio strong { font-size: 23px; }
+
+.pago__cambio--listo { background: var(--verde-suave); }
+.pago__cambio--listo strong { color: var(--verde); }
+.pago__cambio--falta { background: var(--rojo-suave); }
+.pago__cambio--falta strong { font-size: 15px; color: var(--rojo); }
+
+.pago__cobrar { padding: 16px; font-size: 16.5px; }
+
+@media (max-width: 1080px) {
+  .caja { grid-template-columns: 1fr; }
+  .ticket { position: static; max-height: none; }
+}
+
+@media (max-width: 640px) {
+  .caja { padding: 12px; }
+  .rejilla { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}

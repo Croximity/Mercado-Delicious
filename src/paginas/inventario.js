@@ -1,0 +1,555 @@
+import '../firebase/config.js';
+import { cerrarSesion } from '../firebase/auth.js';
+import {
+  CATEGORIAS,
+  UNIDADES,
+  crearProducto,
+  actualizarProducto,
+  eliminarProducto,
+  ajustarExistencia,
+  escucharProductos,
+  obtenerProducto,
+  normalizarCodigo,
+  generarCodigoInterno,
+  estaAgotado,
+  estaEscaso,
+} from '../firebase/productos.js';
+import {
+  comprimirImagen,
+  guardarImagen,
+  eliminarImagen,
+  obtenerImagen,
+  olvidarImagen,
+  cargarCuandoSeVea,
+} from '../firebase/imagenes.js';
+import { alEscanear, simularLectura } from '../hardware/escaner.js';
+import {
+  alCambiarImpresora,
+  conectarSerial,
+  conectarUSB,
+  reconectar,
+  imprimirPrueba,
+  imprimirEtiqueta,
+  abrirCajon,
+} from '../hardware/impresora.js';
+import { protegerPagina } from '../util/guardia.js';
+import { formatearDinero, escaparHtml, sinTildes } from '../util/formato.js';
+import { exito, error as avisarError, advertencia, confirmar } from '../util/notificaciones.js';
+
+const elemento = (id) => document.getElementById(id);
+
+const formulario = elemento('formulario-producto');
+const campoCodigo = elemento('codigoBarras');
+const envolturaCodigo = elemento('envoltura-codigo');
+const cuerpoTabla = elemento('cuerpo-tabla');
+const mensajeVacio = elemento('mensaje-vacio');
+const buscador = elemento('buscador');
+
+let sesion = null;
+let productos = [];
+let codigoEnEdicion = null;
+let fotoActual = null;
+let fotoTocada = false;
+
+// ------------------------------------------------------------------ arranque
+
+const sesionLista = protegerPagina({ requiereSesion: true, destino: '/index.html' });
+
+sesionLista.then((datos) => {
+  if (!datos) return;
+  sesion = datos;
+
+  elemento('nombre-usuario').textContent = sesion.nombre;
+  elemento('rol-usuario').textContent = sesion.rol;
+  document.body.dataset.rol = sesion.rol;
+
+  llenarSelectores();
+  prepararFormulario();
+  prepararHardware();
+  suscribirInventario();
+
+  if (!sesion.esAdministrador) {
+    // El cajero consulta y ajusta existencias, pero no da de alta ni edita.
+    formulario.querySelectorAll('input, select, textarea, button').forEach((control) => {
+      control.disabled = true;
+    });
+    elemento('titulo-formulario').textContent = 'Consulta de productos';
+    elemento('sub-formulario').textContent =
+      'Solo el administrador puede registrar o editar productos.';
+  }
+});
+
+function llenarSelectores() {
+  const categoria = elemento('categoria');
+  const unidad = elemento('unidad');
+
+  categoria.innerHTML = CATEGORIAS.map(
+    (nombre) => `<option value="${escaparHtml(nombre)}">${escaparHtml(nombre)}</option>`
+  ).join('');
+
+  unidad.innerHTML = UNIDADES.map(
+    (nombre) => `<option value="${escaparHtml(nombre)}">${escaparHtml(nombre)}</option>`
+  ).join('');
+}
+
+elemento('boton-salir').addEventListener('click', async () => {
+  await cerrarSesion();
+  window.location.replace('/index.html');
+});
+
+// ------------------------------------------------------------------ listado
+
+function suscribirInventario() {
+  escucharProductos(
+    (lista) => {
+      productos = lista;
+      dibujarResumen();
+      dibujarTabla();
+    },
+    (fallo) => {
+      console.error('Error escuchando el inventario:', fallo);
+      avisarError('No se pudo cargar el inventario. Revise las reglas de Firestore.');
+      mensajeVacio.innerHTML = '<span class="vacio__icono">⚠️</span> No se pudo cargar el inventario.';
+      mensajeVacio.classList.remove('oculto');
+    }
+  );
+}
+
+function productosFiltrados() {
+  const termino = sinTildes(buscador.value.trim());
+  if (!termino) return productos;
+
+  return productos.filter((producto) => {
+    const texto = sinTildes(
+      `${producto.codigoBarras} ${producto.nombre} ${producto.descripcion || ''} ${producto.categoria || ''}`
+    );
+    return texto.includes(termino);
+  });
+}
+
+function dibujarResumen() {
+  const unidades = productos.reduce((suma, p) => suma + (Number(p.existencia) || 0), 0);
+  const bajos = productos.filter((p) => estaAgotado(p) || estaEscaso(p)).length;
+  const valor = productos.reduce(
+    (suma, p) => suma + (Number(p.precioCompra) || 0) * (Number(p.existencia) || 0),
+    0
+  );
+
+  elemento('dato-total').textContent = productos.length;
+  elemento('dato-unidades').textContent = unidades.toLocaleString('es-HN');
+  elemento('dato-bajos').textContent = bajos;
+  elemento('dato-valor').textContent = formatearDinero(valor);
+}
+
+function dibujarTabla() {
+  const lista = productosFiltrados();
+  elemento('contador-visible').textContent =
+    `${lista.length} ${lista.length === 1 ? 'producto' : 'productos'}`;
+
+  if (!lista.length) {
+    cuerpoTabla.innerHTML = '';
+    mensajeVacio.innerHTML = productos.length
+      ? '<span class="vacio__icono">🔍</span> Ningun producto coincide con la busqueda.'
+      : '<span class="vacio__icono">📦</span> Aun no hay productos. Dispare la lectora o llene el formulario.';
+    mensajeVacio.classList.remove('oculto');
+    return;
+  }
+
+  mensajeVacio.classList.add('oculto');
+  cuerpoTabla.innerHTML = lista.map(filaProducto).join('');
+  cuerpoTabla.querySelectorAll('.miniatura').forEach(cargarCuandoSeVea);
+}
+
+function filaProducto(producto) {
+  const estado = estaAgotado(producto)
+    ? '<span class="marca marca--mal">Agotado</span>'
+    : estaEscaso(producto)
+      ? '<span class="marca marca--alerta">Quedan pocos</span>'
+      : '<span class="marca marca--ok">Disponible</span>';
+
+  const descripcion = producto.descripcion
+    ? `<small>${escaparHtml(producto.descripcion)}</small>`
+    : '';
+
+  return `
+    <tr data-codigo="${escaparHtml(producto.codigoBarras)}">
+      <td class="col-foto">
+        <img class="miniatura" data-codigo="${escaparHtml(producto.codigoBarras)}" alt="">
+      </td>
+      <td class="celda-codigo">${escaparHtml(producto.codigoBarras)}</td>
+      <td class="celda-nombre">${escaparHtml(producto.nombre)}${descripcion}</td>
+      <td>${escaparHtml(producto.categoria || '—')}</td>
+      <td class="der">${formatearDinero(producto.precioCompra)}</td>
+      <td class="der"><strong>${formatearDinero(producto.precioVenta)}</strong></td>
+      <td class="cen">${Number(producto.existencia) || 0} <small>${escaparHtml(producto.unidad || '')}</small></td>
+      <td class="cen">${estado}</td>
+      <td>
+        <div class="acciones-fila">
+          <button type="button" data-accion="etiqueta" title="Imprimir etiqueta">🏷️</button>
+          <button type="button" data-accion="ajustar" title="Entrada / salida de existencia">📦</button>
+          <button type="button" data-accion="editar" title="Editar" class="solo-admin">✏️</button>
+          <button type="button" data-accion="eliminar" title="Eliminar" class="solo-admin">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+}
+
+buscador.addEventListener('input', dibujarTabla);
+
+cuerpoTabla.addEventListener('click', async (evento) => {
+  const boton = evento.target.closest('button[data-accion]');
+  if (!boton) return;
+
+  const codigo = boton.closest('tr').dataset.codigo;
+  const producto = productos.find((p) => p.codigoBarras === codigo);
+  if (!producto) return;
+
+  const acciones = {
+    etiqueta: () => imprimirEtiquetaDe(producto),
+    ajustar: () => pedirAjuste(producto),
+    editar: () => cargarEnFormulario(producto),
+    eliminar: () => confirmarEliminar(producto),
+  };
+
+  await acciones[boton.dataset.accion]?.();
+});
+
+function resaltarFila(codigo) {
+  const fila = cuerpoTabla.querySelector(`tr[data-codigo="${CSS.escape(codigo)}"]`);
+  if (!fila) return false;
+  fila.classList.remove('resaltada');
+  void fila.offsetWidth; // reinicia la animacion
+  fila.classList.add('resaltada');
+  fila.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  return true;
+}
+
+// --------------------------------------------------------------- formulario
+
+function prepararFormulario() {
+  formulario.addEventListener('submit', guardar);
+  prepararFoto();
+  elemento('boton-limpiar').addEventListener('click', limpiarFormulario);
+
+  elemento('generar-codigo').addEventListener('click', (evento) => {
+    evento.preventDefault();
+    campoCodigo.value = generarCodigoInterno();
+    elemento('nombre').focus();
+  });
+}
+
+function datosDelFormulario() {
+  const datos = Object.fromEntries(new FormData(formulario).entries());
+  datos.activo = true;
+  return datos;
+}
+
+async function guardar(evento) {
+  evento.preventDefault();
+
+  const datos = datosDelFormulario();
+  datos.codigoBarras = normalizarCodigo(datos.codigoBarras);
+
+  if (!datos.codigoBarras) {
+    avisarError('Escanee o escriba un codigo de barras.');
+    campoCodigo.focus();
+    return;
+  }
+  if (!datos.nombre.trim()) {
+    avisarError('El nombre del producto es obligatorio.');
+    elemento('nombre').focus();
+    return;
+  }
+  if (Number(datos.precioVenta) <= 0) {
+    advertencia('El precio de venta esta en cero. Verifique antes de vender.');
+  }
+
+  const boton = elemento('boton-guardar');
+  boton.disabled = true;
+
+  try {
+    const codigo = codigoEnEdicion || datos.codigoBarras;
+
+    if (codigoEnEdicion) {
+      await actualizarProducto(codigoEnEdicion, datos, sesion);
+    } else {
+      await crearProducto(datos, sesion);
+    }
+
+    // La imagen va en su propia coleccion, asi que se guarda aparte.
+    if (fotoTocada) {
+      if (fotoActual) await guardarImagen(codigo, fotoActual);
+      else await eliminarImagen(codigo);
+    }
+
+    exito(
+      codigoEnEdicion
+        ? `Producto "${datos.nombre}" actualizado.`
+        : `Producto "${datos.nombre}" agregado al inventario.`
+    );
+    limpiarFormulario();
+    campoCodigo.focus();
+  } catch (fallo) {
+    console.error('Error guardando el producto:', fallo);
+    avisarError(fallo.message || 'No se pudo guardar el producto.');
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+function cargarEnFormulario(producto) {
+  codigoEnEdicion = producto.codigoBarras;
+
+  campoCodigo.value = producto.codigoBarras;
+  campoCodigo.readOnly = true; // el codigo es el identificador: no se cambia
+  elemento('nombre').value = producto.nombre || '';
+  elemento('descripcion').value = producto.descripcion || '';
+  elemento('categoria').value = producto.categoria || 'Otros';
+  elemento('unidad').value = producto.unidad || 'Unidad';
+  elemento('precioCompra').value = producto.precioCompra ?? 0;
+  elemento('precioVenta').value = producto.precioVenta ?? 0;
+  elemento('existencia').value = producto.existencia ?? 0;
+  elemento('impuesto').value = producto.impuesto ?? 15;
+
+  fotoTocada = false;
+  obtenerImagen(producto.codigoBarras).then(mostrarFoto);
+
+  elemento('titulo-formulario').textContent = 'Editar producto';
+  elemento('sub-formulario').textContent = producto.nombre;
+  elemento('boton-guardar').textContent = 'Guardar cambios';
+  elemento('nombre').focus();
+  formulario.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function limpiarFormulario() {
+  formulario.reset();
+  codigoEnEdicion = null;
+  campoCodigo.readOnly = false;
+  elemento('titulo-formulario').textContent = 'Agregar producto';
+  elemento('sub-formulario').textContent = 'Dispare la lectora para llenar el codigo';
+  elemento('boton-guardar').textContent = 'Guardar producto';
+  elemento('impuesto').value = 15;
+  mostrarFoto(null);
+  fotoTocada = false;
+}
+
+async function confirmarEliminar(producto) {
+  const aceptado = await confirmar(
+    'Eliminar producto',
+    `Se eliminara "${producto.nombre}" (codigo ${producto.codigoBarras}) del inventario. Esta accion no se puede deshacer.`,
+    'Eliminar'
+  );
+  if (!aceptado) return;
+
+  try {
+    await eliminarProducto(producto.codigoBarras);
+    await eliminarImagen(producto.codigoBarras).catch(() => {});
+    olvidarImagen(producto.codigoBarras);
+    if (codigoEnEdicion === producto.codigoBarras) limpiarFormulario();
+    exito('Producto eliminado.');
+  } catch (fallo) {
+    console.error('Error eliminando el producto:', fallo);
+    avisarError('No se pudo eliminar el producto.');
+  }
+}
+
+async function pedirAjuste(producto) {
+  const entrada = window.prompt(
+    `Ajuste de existencia para "${producto.nombre}"\n` +
+      `Existencia actual: ${producto.existencia}\n\n` +
+      'Escriba la cantidad. Use numero positivo para entrada y negativo para salida:',
+    '1'
+  );
+  if (entrada === null) return;
+
+  const cantidad = Number(entrada.replace(',', '.'));
+  if (!Number.isFinite(cantidad) || cantidad === 0) {
+    avisarError('Cantidad invalida.');
+    return;
+  }
+
+  try {
+    await ajustarExistencia(producto.codigoBarras, cantidad, sesion, 'Ajuste manual desde inventario');
+    exito(
+      `${cantidad > 0 ? 'Entrada' : 'Salida'} de ${Math.abs(cantidad)} registrada en "${producto.nombre}".`
+    );
+  } catch (fallo) {
+    console.error('Error ajustando la existencia:', fallo);
+    avisarError('No se pudo ajustar la existencia.');
+  }
+}
+
+// ----------------------------------------------------------------- hardware
+
+function prepararHardware() {
+  // --- Lectora de codigo de barras -------------------------------------
+  alEscanear(async (codigo) => {
+    campoCodigo.value = codigo;
+    envolturaCodigo.classList.add('campo-codigo--leido');
+    setTimeout(() => envolturaCodigo.classList.remove('campo-codigo--leido'), 600);
+
+    // Si el codigo ya existe mostramos el producto; si no, queda listo para darlo de alta.
+    const existente = productos.find((p) => p.codigoBarras === codigo)
+      || (await obtenerProducto(codigo));
+
+    if (existente) {
+      buscador.value = codigo;
+      dibujarTabla();
+      resaltarFila(codigo);
+      if (sesion.esAdministrador) cargarEnFormulario(existente);
+      exito(`${existente.nombre} · ${formatearDinero(existente.precioVenta)} · ${existente.existencia} en existencia`);
+      return;
+    }
+
+    if (!sesion.esAdministrador) {
+      advertencia(`El codigo ${codigo} no esta registrado. Avise al administrador.`);
+      return;
+    }
+
+    limpiarFormulario();
+    campoCodigo.value = codigo;
+    elemento('nombre').focus();
+    advertencia(`Codigo ${codigo} sin registrar. Complete los datos para agregarlo.`);
+  });
+
+  elemento('simular-lectura').addEventListener('click', () => {
+    const codigo = window.prompt('Codigo a simular (como si viniera de la lectora):', '7501234567890');
+    if (codigo) simularLectura(codigo);
+  });
+
+  // --- Impresora y cajon ------------------------------------------------
+  alCambiarImpresora(pintarEstadoImpresora);
+  reconectar().catch((fallo) => console.warn('Sin reconexion automatica de impresora:', fallo));
+
+  elemento('conectar-serial').addEventListener('click', async () => {
+    try {
+      await conectarSerial();
+      exito('Impresora conectada por puerto serie.');
+    } catch (fallo) {
+      if (fallo.name === 'NotFoundError') return; // el usuario cerro el dialogo
+      console.error('Error conectando por serie:', fallo);
+      avisarError(fallo.message || 'No se pudo conectar la impresora.');
+    }
+  });
+
+  elemento('conectar-usb').addEventListener('click', async () => {
+    try {
+      await conectarUSB();
+      exito('Impresora conectada por USB.');
+    } catch (fallo) {
+      if (fallo.name === 'NotFoundError') return;
+      console.error('Error conectando por USB:', fallo);
+      avisarError(fallo.message || 'No se pudo conectar la impresora por USB.');
+    }
+  });
+
+  elemento('probar-impresion').addEventListener('click', async () => {
+    try {
+      await imprimirPrueba();
+      exito('Ticket de prueba enviado a la impresora.');
+    } catch (fallo) {
+      console.error('Error imprimiendo la prueba:', fallo);
+      avisarError(fallo.message || 'No se pudo imprimir.');
+    }
+  });
+
+  elemento('abrir-cajon').addEventListener('click', async () => {
+    try {
+      await abrirCajon();
+      exito('Pulso enviado al cajon de dinero.');
+    } catch (fallo) {
+      advertencia(fallo.message);
+    }
+  });
+}
+
+function pintarEstadoImpresora(estado) {
+  const punto = elemento('punto-impresora');
+  const texto = elemento('texto-impresora');
+
+  const nombres = {
+    serial: 'Impresora: puerto serie',
+    usb: 'Impresora: USB',
+    navegador: 'Impresora: navegador',
+  };
+
+  texto.textContent = nombres[estado.modo] || 'Impresora';
+  punto.className = 'hardware__punto';
+
+  if (estado.modo === 'navegador') {
+    punto.classList.add('hardware__punto--inactivo');
+    texto.title = 'Modo respaldo: imprime por el dialogo del navegador y no puede abrir el cajon.';
+  } else if (estado.conectada) {
+    punto.classList.add('hardware__punto--activo');
+    texto.title = estado.descripcion;
+  } else {
+    punto.classList.add('hardware__punto--inactivo');
+  }
+
+  elemento('abrir-cajon').disabled = !estado.puedeAbrirCajon;
+  elemento('conectar-serial').disabled = !estado.soportaSerial;
+  elemento('conectar-usb').disabled = !estado.soportaUSB;
+}
+
+async function imprimirEtiquetaDe(producto) {
+  try {
+    await imprimirEtiqueta(producto);
+    exito(`Etiqueta de "${producto.nombre}" enviada a la impresora.`);
+  } catch (fallo) {
+    console.error('Error imprimiendo la etiqueta:', fallo);
+    avisarError(fallo.message || 'No se pudo imprimir la etiqueta.');
+  }
+}
+
+// -------------------------------------------------------------------- foto
+
+function prepararFoto() {
+  const archivo = elemento('foto-archivo');
+
+  elemento('foto-elegir').addEventListener('click', () => archivo.click());
+
+  archivo.addEventListener('change', async () => {
+    const seleccionado = archivo.files?.[0];
+    if (!seleccionado) return;
+
+    try {
+      const antes = Math.round(seleccionado.size / 1024);
+      fotoActual = await comprimirImagen(seleccionado);
+      fotoTocada = true;
+      mostrarFoto(fotoActual);
+
+      const despues = Math.round((fotoActual.length * 3) / 4 / 1024);
+      elemento('foto-detalle').textContent = `${antes} KB reducidos a ${despues} KB.`;
+    } catch (fallo) {
+      console.error('Error procesando la imagen:', fallo);
+      avisarError(fallo.message || 'No se pudo procesar la imagen.');
+    } finally {
+      // Permite volver a elegir el mismo archivo si hizo falta corregir algo.
+      archivo.value = '';
+    }
+  });
+
+  elemento('foto-quitar').addEventListener('click', () => {
+    fotoActual = null;
+    fotoTocada = true;
+    mostrarFoto(null);
+  });
+}
+
+function mostrarFoto(datos) {
+  const previa = elemento('foto-previa');
+  const vacia = elemento('foto-vacia');
+
+  fotoActual = datos || null;
+
+  if (datos) {
+    previa.src = datos;
+    previa.classList.add('con-foto');
+    vacia.classList.add('oculto');
+  } else {
+    previa.removeAttribute('src');
+    previa.classList.remove('con-foto');
+    vacia.classList.remove('oculto');
+    elemento('foto-detalle').textContent = 'Se reduce a 320 px antes de guardarse.';
+  }
+}

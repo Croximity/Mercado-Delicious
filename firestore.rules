@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    // El rol viaja como custom claim en el token (lo asigna scripts/crear-usuarios.js)
+    function rol() {
+      return request.auth.token.rol;
+    }
+
+    function esAdministrador() {
+      return autenticado() && rol() == 'administrador';
+    }
+
+    function esCajero() {
+      return autenticado() && rol() == 'cajero';
+    }
+
+    // Solo cambian los campos indicados (usado para que el cajero mueva existencias)
+    function soloCampos(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // ---------- usuarios ----------
+    // Solo lectura desde el cliente. El alta la hace el Admin SDK (seed).
+    match /usuarios/{uid} {
+      allow get: if autenticado() && (request.auth.uid == uid || esAdministrador());
+      allow list: if esAdministrador();
+      allow write: if false;
+    }
+
+    // ---------- productos ----------
+    match /productos/{codigo} {
+      allow read: if autenticado();
+      allow create, delete: if esAdministrador();
+      allow update: if esAdministrador()
+                    || (esCajero() && soloCampos(['existencia', 'actualizadoEn', 'actualizadoPor']));
+    }
+
+    // ---------- imagenes de producto ----------
+    // Van aparte de productos para que las listas no arrastren las fotos.
+    match /imagenes/{codigo} {
+      allow read: if autenticado();
+      allow write: if esAdministrador();
+    }
+
+    // ---------- ventas ----------
+    // Se crean y no se tocan mas: un ticket cobrado no se edita ni se borra.
+    match /ventas/{id} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+                    && request.resource.data.usuarioUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // ---------- contadores ----------
+    // Correlativo de ticket. Se toca solo dentro de la transaccion de cobro.
+    match /contadores/{nombre} {
+      allow read, write: if autenticado();
+    }
+
+    // ---------- movimientos de inventario (bitacora) ----------
+    match /movimientos/{id} {
+      allow read: if autenticado();
+      allow create: if autenticado()
+                    && request.resource.data.usuarioUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Todo lo demas queda cerrado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Inventario · Mercadito Delicious</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/shell.css">
+  <link rel="stylesheet" href="/src/estilos/inventario.css">
+</head>
+<body>
+  <header class="panel-superior">
+    <div class="panel-superior__logo"><span>🛒</span> Mercadito Delicious</div>
+    <nav class="panel-superior__nav">
+      <a class="panel-superior__enlace panel-superior__enlace--activo" href="/inventario.html">Inventario</a>
+      <a class="panel-superior__enlace" href="/cobro.html">Cobro</a>
+    </nav>
+    <div class="panel-superior__espacio"></div>
+    <div class="panel-superior__usuario">
+      <strong id="nombre-usuario">—</strong>
+      <small id="rol-usuario">—</small>
+    </div>
+    <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
+  </header>
+
+  <!-- Estado y controles del hardware de la caja -->
+  <div class="hardware">
+    <div class="hardware__estado" title="La lectora funciona como teclado: dispare sobre esta pagina">
+      <span class="hardware__punto hardware__punto--activo" id="punto-escaner"></span>
+      <span id="texto-escaner">Lectora lista</span>
+    </div>
+
+    <div class="hardware__estado">
+      <span class="hardware__punto" id="punto-impresora"></span>
+      <span id="texto-impresora">Impresora: navegador</span>
+    </div>
+
+    <div class="hardware__acciones">
+      <button type="button" class="boton boton--chico" id="conectar-serial">Conectar impresora (serie)</button>
+      <button type="button" class="boton boton--chico" id="conectar-usb">USB</button>
+      <button type="button" class="boton boton--chico" id="probar-impresion">Ticket de prueba</button>
+      <button type="button" class="boton boton--chico" id="abrir-cajon">Abrir cajon</button>
+      <button type="button" class="boton boton--chico" id="simular-lectura">Simular lectura</button>
+    </div>
+  </div>
+
+  <main class="contenido">
+    <!-- Alta y edicion de productos -->
+    <section class="tarjeta">
+      <div class="tarjeta__cabecera">
+        <div>
+          <h2 class="tarjeta__titulo" id="titulo-formulario">Agregar producto</h2>
+          <p class="tarjeta__sub" id="sub-formulario">Dispare la lectora para llenar el codigo</p>
+        </div>
+      </div>
+
+      <div class="tarjeta__cuerpo">
+        <form class="formulario" id="formulario-producto" novalidate>
+          <div class="campo campo-codigo" id="envoltura-codigo">
+            <label class="campo__etiqueta" for="codigoBarras">Codigo de barras</label>
+            <input
+              id="codigoBarras"
+              name="codigoBarras"
+              type="text"
+              data-escaner="destino"
+              placeholder="Dispare la lectora aqui"
+              autocomplete="off"
+              spellcheck="false"
+              required>
+            <span class="campo-codigo__icono">📷</span>
+            <span class="campo__ayuda">
+              Sin codigo impreso?
+              <a href="#" id="generar-codigo">Generar uno interno</a>
+            </span>
+          </div>
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="nombre">Nombre del producto</label>
+            <input id="nombre" name="nombre" type="text" placeholder="Ej. Frijoles rojos 1 lb" required>
+          </div>
+
+          <div class="campo">
+            <label class="campo__etiqueta" for="descripcion">Descripcion (opcional)</label>
+            <input id="descripcion" name="descripcion" type="text" placeholder="Marca, presentacion, etc.">
+          </div>
+
+          <div class="formulario__fila">
+            <div class="campo">
+              <label class="campo__etiqueta" for="categoria">Categoria</label>
+              <select id="categoria" name="categoria"></select>
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="unidad">Unidad</label>
+              <select id="unidad" name="unidad"></select>
+            </div>
+          </div>
+
+          <div class="formulario__fila">
+            <div class="campo">
+              <label class="campo__etiqueta" for="precioCompra">Precio compra</label>
+              <input id="precioCompra" name="precioCompra" type="number" step="0.01" min="0" value="0">
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="precioVenta">Precio venta</label>
+              <input id="precioVenta" name="precioVenta" type="number" step="0.01" min="0" value="0" required>
+            </div>
+          </div>
+
+          <div class="formulario__fila">
+            <div class="campo">
+              <label class="campo__etiqueta" for="existencia">Existencia</label>
+              <input id="existencia" name="existencia" type="number" step="1" min="0" value="0">
+            </div>
+            <div class="campo">
+              <label class="campo__etiqueta" for="impuesto">ISV (%)</label>
+              <input id="impuesto" name="impuesto" type="number" step="0.01" min="0" max="100" value="15">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label class="campo__etiqueta">Foto del producto</label>
+            <div class="foto">
+              <div class="foto__vista">
+                <img id="foto-previa" alt="">
+                <span class="foto__vacia" id="foto-vacia">Sin foto</span>
+              </div>
+              <div class="foto__controles">
+                <input type="file" id="foto-archivo" accept="image/*" hidden>
+                <button type="button" class="boton boton--suave boton--chico" id="foto-elegir">Elegir imagen</button>
+                <button type="button" class="boton boton--suave boton--chico" id="foto-quitar">Quitar</button>
+                <span class="campo__ayuda" id="foto-detalle">Se reduce a 320 px antes de guardarse.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="formulario__acciones">
+            <button type="submit" class="boton" id="boton-guardar">Guardar producto</button>
+            <button type="button" class="boton boton--suave" id="boton-limpiar">Limpiar</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Listado -->
+    <section>
+      <div class="resumen">
+        <div class="resumen__dato">
+          <div class="resumen__valor" id="dato-total">0</div>
+          <p class="resumen__etiqueta">Productos registrados</p>
+        </div>
+        <div class="resumen__dato">
+          <div class="resumen__valor" id="dato-unidades">0</div>
+          <p class="resumen__etiqueta">Unidades en existencia</p>
+        </div>
+        <div class="resumen__dato resumen__dato--alerta">
+          <div class="resumen__valor" id="dato-bajos">0</div>
+          <p class="resumen__etiqueta">Escasos o agotados</p>
+        </div>
+        <div class="resumen__dato">
+          <div class="resumen__valor" id="dato-valor">—</div>
+          <p class="resumen__etiqueta">Valor del inventario</p>
+        </div>
+      </div>
+
+      <div class="tarjeta">
+        <div class="tarjeta__cabecera">
+          <div class="buscador">
+            <input type="search" id="buscador" placeholder="Buscar por nombre, codigo o categoria" autocomplete="off">
+          </div>
+          <span class="marca marca--neutro" id="contador-visible">0 productos</span>
+        </div>
+
+        <div class="tabla-envoltura">
+          <table class="tabla">
+            <thead>
+              <tr>
+                <th class="col-foto"></th>
+                <th>Codigo</th>
+                <th>Producto</th>
+                <th>Categoria</th>
+                <th class="der">Compra</th>
+                <th class="der">Venta</th>
+                <th class="cen">Existencia</th>
+                <th class="cen">Estado</th>
+                <th class="der">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpo-tabla"></tbody>
+          </table>
+        </div>
+
+        <div class="vacio" id="mensaje-vacio">
+          <span class="vacio__icono">📦</span>
+          Cargando inventario…
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/paginas/inventario.js"></script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+/* Cascara comun a inventario y cobro: barra superior, hardware y tarjetas. */
+
+.panel-superior {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 24px;
+  background: #10603a;
+  color: #fff;
+}
+
+.panel-superior__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.panel-superior__logo span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .16);
+  font-size: 18px;
+}
+
+.panel-superior__espacio { flex: 1; }
+
+.panel-superior__usuario { text-align: right; line-height: 1.35; }
+.panel-superior__usuario strong { display: block; font-size: 14px; }
+.panel-superior__usuario small { font-size: 11.5px; color: rgba(255, 255, 255, .75); text-transform: capitalize; }
+
+.panel-superior .boton--suave {
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .22);
+}
+
+.panel-superior .boton--suave:hover { background: rgba(255, 255, 255, .2); }
+
+/* --------------------------------------------------------- barra hardware */
+
+.hardware {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 24px;
+  background: #0d4e30;
+  color: rgba(255, 255, 255, .9);
+  font-size: 13px;
+}
+
+.hardware__estado {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .1);
+  font-weight: 600;
+}
+
+.hardware__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0b442;
+  box-shadow: 0 0 0 3px rgba(240, 180, 66, .22);
+}
+
+.hardware__punto--activo { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .25); }
+.hardware__punto--inactivo { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .22); }
+
+.hardware__acciones { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+
+.hardware .boton--chico {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .2);
+  color: #fff;
+  font-size: 12.5px;
+}
+
+.hardware .boton--chico:hover:not(:disabled) { background: rgba(255, 255, 255, .22); filter: none; }
+
+.tarjeta {
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.tarjeta__titulo { font-size: 16px; }
+.tarjeta__sub { font-size: 12.5px; color: var(--tinta-suave); margin-top: 3px !important; }
+.tarjeta__cuerpo { padding: 20px; }
+
+
+/* -------------------------------------------------------- navegacion */
+
+.panel-superior__nav { display: flex; gap: 4px; margin-left: 10px; }
+
+.panel-superior__enlace {
+  padding: 8px 15px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, .78);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .15s, color .15s;
+}
+
+.panel-superior__enlace:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+.panel-superior__enlace--activo { background: rgba(255, 255, 255, .18); color: #fff; }
+
+/* --------------------------------------------------------- miniaturas */
+
+.col-foto { width: 46px; padding-right: 0 !important; }
+
+.miniatura {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: #eef1f0 center / 16px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a8b4ae'%3E%3Cpath d='M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3 3.5-4.5 4.5 6H5l3.5-4.5z'/%3E%3C/svg%3E");
+  display: block;
+}
+
+.miniatura.con-foto { background-image: none; }

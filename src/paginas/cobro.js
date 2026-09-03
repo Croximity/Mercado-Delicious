@@ -1,0 +1,437 @@
+import '../firebase/config.js';
+import { cerrarSesion } from '../firebase/auth.js';
+import { CATEGORIAS, escucharProductos, estaAgotado } from '../firebase/productos.js';
+import { cargarCuandoSeVea } from '../firebase/imagenes.js';
+import { calcularTotales, registrarVenta } from '../firebase/ventas.js';
+import { alEscanear, simularLectura } from '../hardware/escaner.js';
+import {
+  alCambiarImpresora,
+  conectarSerial,
+  reconectar,
+  imprimirTicket,
+  abrirCajon,
+} from '../hardware/impresora.js';
+import { protegerPagina } from '../util/guardia.js';
+import { formatearDinero, escaparHtml, sinTildes } from '../util/formato.js';
+import { exito, error as avisarError, advertencia, confirmar } from '../util/notificaciones.js';
+
+const elemento = (id) => document.getElementById(id);
+
+const rejilla = elemento('rejilla');
+const lineas = elemento('lineas');
+const buscador = elemento('buscador');
+const campoRecibido = elemento('recibido');
+const mensajeVacio = elemento('mensaje-vacio');
+
+// Billetes hondurenos de uso corriente, para cobrar sin teclear el monto.
+const DENOMINACIONES = [20, 50, 100, 200, 500];
+
+let sesion = null;
+let productos = [];
+let categoriaActiva = 'Todas';
+let cobrando = false;
+
+/** codigoBarras -> { codigoBarras, nombre, precio, impuesto, cantidad, existencia } */
+const carrito = new Map();
+
+// ------------------------------------------------------------------ arranque
+
+protegerPagina({ requiereSesion: true, destino: '/index.html' }).then((datos) => {
+  if (!datos) return;
+  sesion = datos;
+
+  elemento('nombre-usuario').textContent = sesion.nombre;
+  elemento('rol-usuario').textContent = sesion.rol;
+  document.body.dataset.rol = sesion.rol;
+
+  dibujarCategorias();
+  dibujarPagoRapido();
+  prepararEventos();
+  prepararHardware();
+
+  escucharProductos(
+    (lista) => {
+      // En la caja no tiene sentido ofrecer lo que esta dado de baja.
+      productos = lista.filter((producto) => producto.activo !== false);
+      dibujarCatalogo();
+      sincronizarCarritoConInventario();
+    },
+    (fallo) => {
+      console.error('Error escuchando productos:', fallo);
+      avisarError('No se pudo cargar el catalogo.');
+      elemento('texto-vacio').textContent = 'No se pudo cargar el catalogo.';
+      mensajeVacio.classList.remove('oculto');
+    }
+  );
+});
+
+elemento('boton-salir').addEventListener('click', async () => {
+  await cerrarSesion();
+  window.location.replace('/index.html');
+});
+
+// ------------------------------------------------------------------ catalogo
+
+function dibujarCategorias() {
+  const todas = ['Todas', ...CATEGORIAS];
+  elemento('categorias').innerHTML = todas
+    .map(
+      (nombre) =>
+        `<button type="button" class="categoria${nombre === categoriaActiva ? ' categoria--activa' : ''}" data-categoria="${escaparHtml(nombre)}">${escaparHtml(nombre)}</button>`
+    )
+    .join('');
+}
+
+function productosVisibles() {
+  const termino = sinTildes(buscador.value.trim());
+
+  return productos.filter((producto) => {
+    if (categoriaActiva !== 'Todas' && producto.categoria !== categoriaActiva) return false;
+    if (!termino) return true;
+    return sinTildes(`${producto.codigoBarras} ${producto.nombre} ${producto.descripcion || ''}`)
+      .includes(termino);
+  });
+}
+
+function dibujarCatalogo() {
+  const lista = productosVisibles();
+
+  if (!lista.length) {
+    rejilla.innerHTML = '';
+    elemento('texto-vacio').textContent = productos.length
+      ? 'Ningun producto coincide con la busqueda.'
+      : 'Todavia no hay productos registrados.';
+    mensajeVacio.classList.remove('oculto');
+    return;
+  }
+
+  mensajeVacio.classList.add('oculto');
+  rejilla.innerHTML = lista.map(tarjetaProducto).join('');
+  rejilla.querySelectorAll('.miniatura').forEach(cargarCuandoSeVea);
+}
+
+function tarjetaProducto(producto) {
+  const agotado = estaAgotado(producto);
+  const enCarrito = carrito.get(producto.codigoBarras)?.cantidad || 0;
+
+  return `
+    <button type="button" class="producto${agotado ? ' producto--agotado' : ''}"
+            data-codigo="${escaparHtml(producto.codigoBarras)}">
+      ${enCarrito ? `<span class="producto__contador">${enCarrito}</span>` : ''}
+      <img class="miniatura producto__foto" data-codigo="${escaparHtml(producto.codigoBarras)}" alt="">
+      <span class="producto__nombre">${escaparHtml(producto.nombre)}</span>
+      <span class="producto__precio">${formatearDinero(producto.precioVenta)}</span>
+      <span class="producto__existencia">
+        ${agotado ? 'Agotado' : `${producto.existencia} ${escaparHtml(producto.unidad || '')}`}
+      </span>
+    </button>`;
+}
+
+// ------------------------------------------------------------------ carrito
+
+function agregar(producto, cantidad = 1) {
+  if (!producto) return;
+
+  const linea = carrito.get(producto.codigoBarras);
+  const enCarrito = linea?.cantidad || 0;
+  const disponible = Number(producto.existencia) || 0;
+
+  // Se avisa, pero no se bloquea: si el producto esta fisicamente en el
+  // mostrador, la caja tiene que poder cobrarlo aunque el sistema este atrasado.
+  if (enCarrito + cantidad > disponible) {
+    advertencia(`"${producto.nombre}" tiene ${disponible} en existencia segun el sistema.`);
+  }
+
+  if (linea) {
+    linea.cantidad += cantidad;
+  } else {
+    carrito.set(producto.codigoBarras, {
+      codigoBarras: producto.codigoBarras,
+      nombre: producto.nombre,
+      precio: Number(producto.precioVenta) || 0,
+      impuesto: Number(producto.impuesto) || 0,
+      unidad: producto.unidad || 'Unidad',
+      cantidad,
+    });
+  }
+
+  dibujarTicket();
+  dibujarCatalogo();
+}
+
+function cambiarCantidad(codigo, delta) {
+  const linea = carrito.get(codigo);
+  if (!linea) return;
+
+  linea.cantidad += delta;
+  if (linea.cantidad <= 0) carrito.delete(codigo);
+
+  dibujarTicket();
+  dibujarCatalogo();
+}
+
+function quitar(codigo) {
+  carrito.delete(codigo);
+  dibujarTicket();
+  dibujarCatalogo();
+}
+
+function vaciar() {
+  carrito.clear();
+  campoRecibido.value = '';
+  dibujarTicket();
+  dibujarCatalogo();
+}
+
+/** Si el inventario cambia mientras se cobra, refrescamos nombre y precio. */
+function sincronizarCarritoConInventario() {
+  let cambio = false;
+
+  for (const [codigo, linea] of carrito) {
+    const producto = productos.find((p) => p.codigoBarras === codigo);
+    if (!producto) continue;
+    if (linea.precio !== Number(producto.precioVenta) || linea.nombre !== producto.nombre) {
+      linea.precio = Number(producto.precioVenta) || 0;
+      linea.nombre = producto.nombre;
+      cambio = true;
+    }
+  }
+
+  if (cambio) dibujarTicket();
+}
+
+function articulosDelCarrito() {
+  return [...carrito.values()];
+}
+
+// ------------------------------------------------------------------- ticket
+
+function dibujarTicket() {
+  const articulos = articulosDelCarrito();
+  const hay = articulos.length > 0;
+
+  elemento('sin-lineas').classList.toggle('oculto', hay);
+  lineas.innerHTML = articulos.map(filaLinea).join('');
+
+  const totales = calcularTotales(articulos);
+  elemento('total-subtotal').textContent = hay ? formatearDinero(totales.subtotal) : '—';
+  elemento('total-isv').textContent = hay ? formatearDinero(totales.impuesto) : '—';
+  elemento('total-general').textContent = hay ? formatearDinero(totales.total) : '—';
+
+  actualizarCambio();
+}
+
+function filaLinea(linea) {
+  const total = linea.precio * linea.cantidad;
+
+  return `
+    <div class="linea" data-codigo="${escaparHtml(linea.codigoBarras)}">
+      <div class="linea__datos">
+        <span class="linea__nombre">${escaparHtml(linea.nombre)}</span>
+        <span class="linea__precio">${formatearDinero(linea.precio)} c/u</span>
+      </div>
+      <div class="linea__cantidad">
+        <button type="button" data-accion="menos" aria-label="Quitar uno">−</button>
+        <span>${linea.cantidad}</span>
+        <button type="button" data-accion="mas" aria-label="Agregar uno">+</button>
+      </div>
+      <span class="linea__total">${formatearDinero(total)}</span>
+      <button type="button" class="linea__quitar" data-accion="quitar" aria-label="Quitar del cobro">×</button>
+    </div>`;
+}
+
+function totalActual() {
+  return calcularTotales(articulosDelCarrito()).total;
+}
+
+function actualizarCambio() {
+  const total = totalActual();
+  const recibido = Number(campoRecibido.value);
+  const cajaCambio = elemento('caja-cambio');
+  const botonCobrar = elemento('cobrar');
+
+  const valido = carrito.size > 0 && Number.isFinite(recibido) && recibido >= total && total > 0;
+
+  if (!carrito.size || !campoRecibido.value) {
+    elemento('total-cambio').textContent = '—';
+    cajaCambio.classList.remove('pago__cambio--falta', 'pago__cambio--listo');
+  } else if (recibido < total) {
+    elemento('total-cambio').textContent = `Faltan ${formatearDinero(total - recibido)}`;
+    cajaCambio.classList.add('pago__cambio--falta');
+    cajaCambio.classList.remove('pago__cambio--listo');
+  } else {
+    elemento('total-cambio').textContent = formatearDinero(recibido - total);
+    cajaCambio.classList.add('pago__cambio--listo');
+    cajaCambio.classList.remove('pago__cambio--falta');
+  }
+
+  botonCobrar.disabled = !valido || cobrando;
+}
+
+// -------------------------------------------------------------------- pago
+
+function dibujarPagoRapido() {
+  const botones = DENOMINACIONES.map(
+    (valor) => `<button type="button" class="pago__billete" data-monto="${valor}">${valor}</button>`
+  ).join('');
+
+  elemento('pago-rapido').innerHTML =
+    `<button type="button" class="pago__billete pago__billete--exacto" data-monto="exacto">Exacto</button>${botones}`;
+}
+
+function prepararEventos() {
+  buscador.addEventListener('input', dibujarCatalogo);
+
+  elemento('categorias').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-categoria]');
+    if (!boton) return;
+    categoriaActiva = boton.dataset.categoria;
+    dibujarCategorias();
+    dibujarCatalogo();
+  });
+
+  rejilla.addEventListener('click', (evento) => {
+    const tarjeta = evento.target.closest('[data-codigo]');
+    if (!tarjeta) return;
+    agregar(productos.find((p) => p.codigoBarras === tarjeta.dataset.codigo));
+  });
+
+  lineas.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('button[data-accion]');
+    if (!boton) return;
+
+    const codigo = boton.closest('.linea').dataset.codigo;
+    if (boton.dataset.accion === 'mas') cambiarCantidad(codigo, 1);
+    if (boton.dataset.accion === 'menos') cambiarCantidad(codigo, -1);
+    if (boton.dataset.accion === 'quitar') quitar(codigo);
+  });
+
+  elemento('vaciar').addEventListener('click', async () => {
+    if (!carrito.size) return;
+    if (await confirmar('Vaciar el cobro', 'Se quitaran todos los articulos.', 'Vaciar')) vaciar();
+  });
+
+  campoRecibido.addEventListener('input', actualizarCambio);
+
+  // Enter en el campo de efectivo cobra: la caja se maneja sin soltar el teclado.
+  campoRecibido.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Enter' && !elemento('cobrar').disabled) cobrar();
+  });
+
+  elemento('pago-rapido').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-monto]');
+    if (!boton || !carrito.size) return;
+
+    if (boton.dataset.monto === 'exacto') {
+      campoRecibido.value = totalActual().toFixed(2);
+    } else {
+      // Los billetes se acumulan: dos toques a 100 son 200 en la mano.
+      const actual = Number(campoRecibido.value) || 0;
+      campoRecibido.value = (actual + Number(boton.dataset.monto)).toFixed(2);
+    }
+    actualizarCambio();
+  });
+
+  elemento('cobrar').addEventListener('click', cobrar);
+}
+
+async function cobrar() {
+  if (cobrando || !carrito.size) return;
+
+  cobrando = true;
+  const boton = elemento('cobrar');
+  boton.disabled = true;
+  boton.classList.add('cargando');
+
+  const articulos = articulosDelCarrito();
+  const recibido = Number(campoRecibido.value);
+
+  try {
+    const venta = await registrarVenta({ articulos, recibido }, sesion);
+
+    // La venta ya quedo firme. Si la impresora falla, el cobro no se pierde.
+    try {
+      await imprimirTicket(venta);
+    } catch (falloImpresion) {
+      console.error('Error imprimiendo el ticket:', falloImpresion);
+      advertencia(`Venta ${venta.numero} guardada, pero no se pudo imprimir el ticket.`);
+    }
+
+    exito(`Venta ${venta.numero} cobrada. Cambio: ${formatearDinero(venta.cambio)}`);
+    vaciar();
+    buscador.value = '';
+    dibujarCatalogo();
+  } catch (fallo) {
+    console.error('Error registrando la venta:', fallo);
+    avisarError(fallo.message || 'No se pudo registrar la venta.');
+  } finally {
+    cobrando = false;
+    boton.classList.remove('cargando');
+    actualizarCambio();
+  }
+}
+
+// ----------------------------------------------------------------- hardware
+
+function prepararHardware() {
+  // La lectora agrega directo al cobro: es el flujo normal de la caja.
+  alEscanear((codigo) => {
+    const producto = productos.find((p) => p.codigoBarras === codigo);
+
+    if (!producto) {
+      advertencia(`El codigo ${codigo} no esta registrado en el inventario.`);
+      return;
+    }
+
+    agregar(producto);
+    exito(`${producto.nombre} · ${formatearDinero(producto.precioVenta)}`);
+  });
+
+  elemento('simular-lectura').addEventListener('click', () => {
+    const codigo = window.prompt('Codigo a simular (como si viniera de la lectora):', '');
+    if (codigo) simularLectura(codigo);
+  });
+
+  alCambiarImpresora((estado) => {
+    const punto = elemento('punto-impresora');
+    const texto = elemento('texto-impresora');
+
+    const nombres = {
+      serial: 'Impresora: puerto serie',
+      usb: 'Impresora: USB',
+      navegador: 'Impresora: navegador',
+    };
+
+    texto.textContent = nombres[estado.modo] || 'Impresora';
+    punto.className = 'hardware__punto';
+    punto.classList.add(
+      estado.conectada && estado.modo !== 'navegador'
+        ? 'hardware__punto--activo'
+        : 'hardware__punto--inactivo'
+    );
+
+    elemento('abrir-cajon').disabled = !estado.puedeAbrirCajon;
+    elemento('conectar-serial').disabled = !estado.soportaSerial;
+  });
+
+  reconectar().catch((fallo) => console.warn('Sin reconexion automatica:', fallo));
+
+  elemento('conectar-serial').addEventListener('click', async () => {
+    try {
+      await conectarSerial();
+      exito('Impresora conectada por puerto serie.');
+    } catch (fallo) {
+      if (fallo.name === 'NotFoundError') return;
+      avisarError(fallo.message || 'No se pudo conectar la impresora.');
+    }
+  });
+
+  elemento('abrir-cajon').addEventListener('click', async () => {
+    try {
+      await abrirCajon();
+      exito('Pulso enviado al cajon de dinero.');
+    } catch (fallo) {
+      advertencia(fallo.message);
+    }
+  });
+}
