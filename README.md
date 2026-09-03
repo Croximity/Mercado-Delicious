@@ -41,10 +41,7 @@ guardela como `serviceAccountKey.json` en la raiz (ya esta en `.gitignore`) y co
 npm run usuarios
 ```
 
-| Rol | Usuario | Contrasena |
-|---|---|---|
-| Administrador | `admin@deliciuscondimentos.com` | `Admin2026*` |
-| Cajero | `cajero@deliciuscondimentos.com` | `Cajero2026*` |
+
 
 El script es idempotente: correrlo de nuevo repone una contrasena olvidada.
 Se pueden cambiar con `CLAVE_ADMIN=... CLAVE_CAJERO=... npm run usuarios`.
