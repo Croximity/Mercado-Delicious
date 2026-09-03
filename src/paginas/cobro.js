@@ -12,7 +12,7 @@ import {
   abrirCajon,
 } from '../hardware/impresora.js';
 import { protegerPagina } from '../util/guardia.js';
-import { formatearDinero, escaparHtml, sinTildes } from '../util/formato.js';
+import { formatearDinero, escaparHtml, sinTildes, pluralizarUnidad } from '../util/formato.js';
 import { exito, error as avisarError, advertencia, confirmar } from '../util/notificaciones.js';
 
 const elemento = (id) => document.getElementById(id);
@@ -120,9 +120,15 @@ function tarjetaProducto(producto) {
       ${enCarrito ? `<span class="producto__contador">${enCarrito}</span>` : ''}
       <img class="miniatura producto__foto" data-codigo="${escaparHtml(producto.codigoBarras)}" alt="">
       <span class="producto__nombre">${escaparHtml(producto.nombre)}</span>
-      <span class="producto__precio">${formatearDinero(producto.precioVenta)}</span>
+      <span class="producto__codigo">${escaparHtml(producto.codigoBarras)}</span>
+      <span class="producto__precio">
+        ${formatearDinero(producto.precioVenta)}
+        <small>por ${escaparHtml(pluralizarUnidad(1, producto.unidad))}</small>
+      </span>
       <span class="producto__existencia">
-        ${agotado ? 'Agotado' : `${producto.existencia} ${escaparHtml(producto.unidad || '')}`}
+        ${agotado
+          ? 'Agotado'
+          : `${producto.existencia} ${escaparHtml(pluralizarUnidad(producto.existencia, producto.unidad))} en existencia`}
       </span>
     </button>`;
 }
@@ -165,6 +171,19 @@ function cambiarCantidad(codigo, delta) {
 
   linea.cantidad += delta;
   if (linea.cantidad <= 0) carrito.delete(codigo);
+
+  dibujarTicket();
+  dibujarCatalogo();
+}
+
+/** Cantidad tecleada. Cero o vacio equivale a sacar la linea del cobro. */
+function fijarCantidad(codigo, valor) {
+  const linea = carrito.get(codigo);
+  if (!linea) return;
+
+  const cantidad = Math.floor(Number(valor));
+  if (!Number.isFinite(cantidad) || cantidad <= 0) carrito.delete(codigo);
+  else linea.cantidad = cantidad;
 
   dibujarTicket();
   dibujarCatalogo();
@@ -213,7 +232,14 @@ function dibujarTicket() {
   elemento('sin-lineas').classList.toggle('oculto', hay);
   lineas.innerHTML = articulos.map(filaLinea).join('');
 
+  actualizarTotales();
+}
+
+function actualizarTotales() {
+  const articulos = articulosDelCarrito();
+  const hay = articulos.length > 0;
   const totales = calcularTotales(articulos);
+
   elemento('total-subtotal').textContent = hay ? formatearDinero(totales.subtotal) : '—';
   elemento('total-isv').textContent = hay ? formatearDinero(totales.impuesto) : '—';
   elemento('total-general').textContent = hay ? formatearDinero(totales.total) : '—';
@@ -228,11 +254,21 @@ function filaLinea(linea) {
     <div class="linea" data-codigo="${escaparHtml(linea.codigoBarras)}">
       <div class="linea__datos">
         <span class="linea__nombre">${escaparHtml(linea.nombre)}</span>
-        <span class="linea__precio">${formatearDinero(linea.precio)} c/u</span>
+        <span class="linea__meta">
+          <span class="linea__codigo">${escaparHtml(linea.codigoBarras)}</span>
+          <span>${formatearDinero(linea.precio)} por ${escaparHtml(pluralizarUnidad(1, linea.unidad))}</span>
+        </span>
       </div>
       <div class="linea__cantidad">
         <button type="button" data-accion="menos" aria-label="Quitar uno">−</button>
-        <span>${linea.cantidad}</span>
+        <input
+          class="linea__numero"
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          value="${linea.cantidad}"
+          aria-label="Cantidad de ${escaparHtml(linea.nombre)}">
         <button type="button" data-accion="mas" aria-label="Agregar uno">+</button>
       </div>
       <span class="linea__total">${formatearDinero(total)}</span>
@@ -281,6 +317,7 @@ function dibujarPagoRapido() {
 
 function prepararEventos() {
   buscador.addEventListener('input', dibujarCatalogo);
+  prepararAgregarRapido();
 
   elemento('categorias').addEventListener('click', (evento) => {
     const boton = evento.target.closest('[data-categoria]');
@@ -304,6 +341,29 @@ function prepararEventos() {
     if (boton.dataset.accion === 'mas') cambiarCantidad(codigo, 1);
     if (boton.dataset.accion === 'menos') cambiarCantidad(codigo, -1);
     if (boton.dataset.accion === 'quitar') quitar(codigo);
+  });
+
+  // Mientras se teclea solo se refrescan los totales: redibujar la lista
+  // completa haria perder el foco del campo a media escritura.
+  lineas.addEventListener('input', (evento) => {
+    const campo = evento.target.closest('.linea__numero');
+    if (!campo) return;
+
+    const fila = campo.closest('.linea');
+    const linea = carrito.get(fila.dataset.codigo);
+    const cantidad = Math.floor(Number(campo.value));
+    if (!linea || !Number.isFinite(cantidad) || cantidad <= 0) return;
+
+    linea.cantidad = cantidad;
+    fila.querySelector('.linea__total').textContent = formatearDinero(linea.precio * cantidad);
+    actualizarTotales();
+  });
+
+  // Al salir del campo (o con Enter) se normaliza y se redibuja todo.
+  lineas.addEventListener('change', (evento) => {
+    const campo = evento.target.closest('.linea__numero');
+    if (!campo) return;
+    fijarCantidad(campo.closest('.linea').dataset.codigo, campo.value);
   });
 
   elemento('vaciar').addEventListener('click', async () => {
@@ -333,6 +393,100 @@ function prepararEventos() {
   });
 
   elemento('cobrar').addEventListener('click', cobrar);
+}
+
+/**
+ * Buscador del propio panel de cobro: se escribe el codigo de barras o parte
+ * del nombre y se agrega sin tener que ir a buscarlo en la rejilla.
+ */
+function prepararAgregarRapido() {
+  const campo = elemento('agregar-buscar');
+  const lista = elemento('sugerencias');
+
+  const coincidencias = () => {
+    const termino = sinTildes(campo.value.trim());
+    if (!termino) return [];
+    return productos
+      .filter((p) => sinTildes(`${p.codigoBarras} ${p.nombre}`).includes(termino))
+      .slice(0, 6);
+  };
+
+  const cerrar = () => {
+    lista.classList.add('oculto');
+    lista.innerHTML = '';
+  };
+
+  const pintar = () => {
+    const encontrados = coincidencias();
+
+    if (!encontrados.length) {
+      lista.innerHTML = campo.value.trim()
+        ? '<div class="sugerencia sugerencia--vacia">Sin coincidencias</div>'
+        : '';
+      lista.classList.toggle('oculto', !campo.value.trim());
+      return;
+    }
+
+    lista.innerHTML = encontrados
+      .map(
+        (producto) => `
+        <button type="button" class="sugerencia" data-codigo="${escaparHtml(producto.codigoBarras)}">
+          <img class="miniatura" data-codigo="${escaparHtml(producto.codigoBarras)}" alt="">
+          <span class="sugerencia__datos">
+            <span class="sugerencia__nombre">${escaparHtml(producto.nombre)}</span>
+            <span class="sugerencia__codigo">${escaparHtml(producto.codigoBarras)}</span>
+          </span>
+          <span class="sugerencia__precio">${formatearDinero(producto.precioVenta)}</span>
+        </button>`
+      )
+      .join('');
+
+    lista.classList.remove('oculto');
+    lista.querySelectorAll('.miniatura').forEach(cargarCuandoSeVea);
+  };
+
+  const agregarTexto = () => {
+    const texto = campo.value.trim();
+    if (!texto) return;
+
+    // El codigo exacto manda: es lo que teclea quien lee el numero del empaque.
+    const elegido = productos.find((p) => p.codigoBarras === texto) || coincidencias()[0];
+
+    if (!elegido) {
+      advertencia(`No se encontro ningun producto para "${texto}".`);
+      return;
+    }
+
+    agregar(elegido);
+    campo.value = '';
+    cerrar();
+  };
+
+  campo.addEventListener('input', pintar);
+  campo.addEventListener('focus', pintar);
+
+  campo.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Enter') {
+      evento.preventDefault();
+      agregarTexto();
+    }
+    if (evento.key === 'Escape') {
+      campo.value = '';
+      cerrar();
+    }
+  });
+
+  lista.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-codigo]');
+    if (!boton) return;
+    agregar(productos.find((p) => p.codigoBarras === boton.dataset.codigo));
+    campo.value = '';
+    cerrar();
+  });
+
+  document.addEventListener('click', (evento) => {
+    if (!evento.target.closest('.ticket__agregar')) cerrar();
+  });
 }
 
 async function cobrar() {

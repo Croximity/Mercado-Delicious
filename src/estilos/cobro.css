@@ -2,7 +2,7 @@
 
 .caja {
   display: grid;
-  grid-template-columns: 1fr 390px;
+  grid-template-columns: minmax(0, 1fr) 480px;
   gap: 18px;
   padding: 18px;
   max-width: 1600px;
@@ -89,7 +89,16 @@
   overflow-wrap: anywhere;
 }
 
-.producto__precio { font-size: 17px; font-weight: 700; color: var(--verde); }
+.producto__codigo {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 10.5px;
+  letter-spacing: .03em;
+  color: var(--tinta-suave);
+  overflow-wrap: anywhere;
+}
+
+.producto__precio { font-size: 17px; font-weight: 700; color: var(--verde); line-height: 1.2; }
+.producto__precio small { display: block; font-size: 11px; font-weight: 600; color: var(--tinta-suave); }
 .producto__existencia { font-size: 11.5px; color: var(--tinta-suave); }
 
 .producto--agotado { opacity: .55; }
@@ -118,6 +127,7 @@
 .ticket {
   position: sticky;
   top: 118px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 136px);
@@ -129,6 +139,7 @@
 }
 
 .ticket__cabecera {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -161,7 +172,25 @@
 
 .linea__datos { min-width: 0; }
 .linea__nombre { display: block; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
-.linea__precio { font-size: 11.5px; color: var(--tinta-suave); }
+
+.linea__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--tinta-suave);
+}
+
+.linea__codigo {
+  font-family: "Consolas", "Courier New", monospace;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #eef1f0;
+  color: var(--tinta-media);
+  letter-spacing: .03em;
+}
 
 .linea__cantidad {
   display: flex;
@@ -173,8 +202,9 @@
 }
 
 .linea__cantidad button {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 32px;
+  flex: 0 0 auto;
   border: 0;
   background: #f4f7f5;
   font: inherit;
@@ -185,7 +215,28 @@
 }
 
 .linea__cantidad button:hover { background: var(--verde-suave); color: var(--verde); }
-.linea__cantidad span { min-width: 26px; text-align: center; font-weight: 700; font-size: 14px; }
+
+/* Se puede teclear la cantidad: doce gaseosas no son doce clics. */
+.linea__numero {
+  width: 46px;
+  height: 32px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--papel);
+  -moz-appearance: textfield;
+}
+
+.linea__numero:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--verde-claro);
+}
+
+.linea__numero::-webkit-outer-spin-button,
+.linea__numero::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 .linea__total { font-weight: 700; font-size: 14px; min-width: 74px; text-align: right; }
 
@@ -205,7 +256,7 @@
 
 /* -------------------------------------------------------------- totales */
 
-.ticket__totales { padding: 13px 16px; border-top: 1px solid var(--linea); background: #fafcfb; }
+.ticket__totales { flex: 0 0 auto; padding: 13px 16px; border-top: 1px solid var(--linea); background: #fafcfb; }
 
 .ticket__fila { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; padding: 3px 0; }
 .ticket__fila--suave { color: var(--tinta-suave); font-size: 12.5px; }
@@ -222,7 +273,7 @@
 
 /* ----------------------------------------------------------------- pago */
 
-.pago { padding: 14px 16px 16px; border-top: 1px solid var(--linea); }
+.pago { flex: 0 0 auto; padding: 14px 16px 16px; border-top: 1px solid var(--linea); }
 .pago .campo input { font-size: 20px; font-weight: 700; padding: 12px 13px; }
 
 .pago__rapido { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 12px; }
@@ -271,4 +322,66 @@
 @media (max-width: 640px) {
   .caja { padding: 12px; }
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+}
+
+/* ------------------------------------------- agregar desde el panel */
+
+/* El buscador no puede crecer ni encogerse: la lista de abajo es la elastica. */
+.ticket__agregar {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.ticket__agregar input { font-size: 14px; padding: 11px 12px; }
+
+/*
+ * Las sugerencias van en el flujo, no flotando: en un panel angosto un
+ * desplegable absoluto tapa el cobro que se esta armando justo cuando hace
+ * falta verlo. Asi la lista se acorta y sigue a la vista.
+ */
+.sugerencias {
+  margin-top: 10px;
+  max-height: min(220px, 26vh);
+  overflow-y: auto;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio-chico);
+  background: var(--papel);
+  box-shadow: inset 0 0 0 1px rgba(20, 32, 26, .02);
+}
+
+.sugerencia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sugerencia:last-child { border-bottom: 0; }
+.sugerencia:hover { background: var(--verde-suave); }
+
+.sugerencia__datos { flex: 1; min-width: 0; }
+.sugerencia__nombre { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+
+.sugerencia__codigo {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 11px;
+  color: var(--tinta-suave);
+}
+
+.sugerencia__precio { font-weight: 700; font-size: 13.5px; color: var(--verde); white-space: nowrap; }
+
+.sugerencia--vacia {
+  padding: 14px;
+  color: var(--tinta-suave);
+  font-size: 13px;
+  text-align: center;
+  cursor: default;
 }

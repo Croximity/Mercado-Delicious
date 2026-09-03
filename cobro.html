@@ -66,6 +66,17 @@
         <button type="button" class="boton boton--suave boton--chico" id="vaciar">Vaciar</button>
       </div>
 
+      <!-- Agregar sin salir del panel de cobro: por codigo o por nombre -->
+      <div class="ticket__agregar">
+        <input
+          type="text"
+          id="agregar-buscar"
+          placeholder="Codigo de barras o nombre del producto"
+          autocomplete="off"
+          spellcheck="false">
+        <div class="sugerencias oculto" id="sugerencias"></div>
+      </div>
+
       <div class="ticket__lineas" id="lineas"></div>
 
       <div class="ticket__sinlineas" id="sin-lineas">

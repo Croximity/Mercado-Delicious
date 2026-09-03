@@ -25,18 +25,15 @@
     <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
   </header>
 
-  <!-- Estado y controles del hardware de la caja -->
   <div class="hardware">
     <div class="hardware__estado" title="La lectora funciona como teclado: dispare sobre esta pagina">
-      <span class="hardware__punto hardware__punto--activo" id="punto-escaner"></span>
-      <span id="texto-escaner">Lectora lista</span>
+      <span class="hardware__punto hardware__punto--activo"></span>
+      <span>Lectora lista</span>
     </div>
-
     <div class="hardware__estado">
       <span class="hardware__punto" id="punto-impresora"></span>
       <span id="texto-impresora">Impresora: navegador</span>
     </div>
-
     <div class="hardware__acciones">
       <button type="button" class="boton boton--chico" id="conectar-serial">Conectar impresora (serie)</button>
       <button type="button" class="boton boton--chico" id="conectar-usb">USB</button>
@@ -47,79 +44,117 @@
   </div>
 
   <main class="contenido">
-    <!-- Alta y edicion de productos -->
-    <section class="tarjeta">
+    <!-- Solo aparece cuando entra un cajero, para que sepa por que no puede editar -->
+    <div class="nota-rol oculto" id="nota-rol">
+      <span class="nota-rol__icono">👁️</span>
+      <div>
+        <strong>Estas viendo el inventario como cajero.</strong>
+        Podes consultar productos, ajustar existencias e imprimir etiquetas.
+        Para registrar o editar productos hay que entrar como administrador.
+      </div>
+    </div>
+
+    <div class="resumen">
+      <div class="resumen__dato">
+        <div class="resumen__valor" id="dato-total">0</div>
+        <p class="resumen__etiqueta">Productos registrados</p>
+      </div>
+      <div class="resumen__dato">
+        <div class="resumen__valor" id="dato-unidades">0</div>
+        <p class="resumen__etiqueta">Unidades en existencia</p>
+      </div>
+      <div class="resumen__dato resumen__dato--alerta">
+        <div class="resumen__valor" id="dato-bajos">0</div>
+        <p class="resumen__etiqueta">Escasos o agotados</p>
+      </div>
+      <div class="resumen__dato">
+        <div class="resumen__valor" id="dato-valor">—</div>
+        <p class="resumen__etiqueta">Valor del inventario</p>
+      </div>
+    </div>
+
+    <div class="tarjeta">
       <div class="tarjeta__cabecera">
-        <div>
-          <h2 class="tarjeta__titulo" id="titulo-formulario">Agregar producto</h2>
-          <p class="tarjeta__sub" id="sub-formulario">Dispare la lectora para llenar el codigo</p>
+        <div class="buscador">
+          <input type="search" id="buscador" placeholder="Buscar por nombre, codigo o categoria" autocomplete="off">
         </div>
+        <span class="marca marca--neutro" id="contador-visible">0 productos</span>
+        <div class="tarjeta__espacio"></div>
+        <button type="button" class="boton solo-admin" id="boton-nuevo">＋ Agregar producto</button>
       </div>
 
-      <div class="tarjeta__cuerpo">
-        <form class="formulario" id="formulario-producto" novalidate>
-          <div class="campo campo-codigo" id="envoltura-codigo">
-            <label class="campo__etiqueta" for="codigoBarras">Codigo de barras</label>
-            <input
-              id="codigoBarras"
-              name="codigoBarras"
-              type="text"
-              data-escaner="destino"
-              placeholder="Dispare la lectora aqui"
-              autocomplete="off"
-              spellcheck="false"
-              required>
-            <span class="campo-codigo__icono">📷</span>
-            <span class="campo__ayuda">
-              Sin codigo impreso?
-              <a href="#" id="generar-codigo">Generar uno interno</a>
-            </span>
+      <div class="tabla-envoltura">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th class="col-foto"></th>
+              <th>Codigo</th>
+              <th>Producto</th>
+              <th>Categoria</th>
+              <th class="der">Compra</th>
+              <th class="der">Venta</th>
+              <th class="cen">Existencia</th>
+              <th class="cen">Estado</th>
+              <th class="der">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="cuerpo-tabla"></tbody>
+        </table>
+      </div>
+
+      <div class="vacio" id="mensaje-vacio">
+        <span class="vacio__icono">📦</span>
+        Cargando inventario…
+      </div>
+    </div>
+  </main>
+
+  <!-- Alta y edicion de productos -->
+  <div class="modal-fondo oculto" id="modal-producto">
+    <div class="modal modal--ancho" role="dialog" aria-modal="true" aria-labelledby="titulo-formulario">
+      <div class="modal__cabecera">
+        <div>
+          <h3 class="modal__titulo" id="titulo-formulario">Agregar producto</h3>
+          <p class="modal__detalle" id="sub-formulario">Dispare la lectora para llenar el codigo</p>
+        </div>
+        <button type="button" class="modal__cerrar" id="cerrar-modal" aria-label="Cerrar">×</button>
+      </div>
+
+      <form class="formulario" id="formulario-producto" novalidate>
+        <div class="formulario__columnas">
+          <div class="formulario__principal">
+            <div class="campo campo-codigo" id="envoltura-codigo">
+              <label class="campo__etiqueta" for="codigoBarras">Codigo de barras</label>
+              <div class="campo-codigo__caja">
+                <input
+                  id="codigoBarras"
+                  name="codigoBarras"
+                  type="text"
+                  data-escaner="destino"
+                  placeholder="Dispare la lectora aqui"
+                  autocomplete="off"
+                  spellcheck="false"
+                  required>
+                <span class="campo-codigo__icono">📷</span>
+              </div>
+              <span class="campo__ayuda">
+                Sin codigo impreso?
+                <a href="#" id="generar-codigo">Generar uno interno</a>
+              </span>
+            </div>
+
+            <div class="campo">
+              <label class="campo__etiqueta" for="nombre">Nombre del producto</label>
+              <input id="nombre" name="nombre" type="text" placeholder="Ej. Frijoles rojos 1 lb" required>
+            </div>
+
+            <div class="campo">
+              <label class="campo__etiqueta" for="descripcion">Descripcion (opcional)</label>
+              <input id="descripcion" name="descripcion" type="text" placeholder="Marca, presentacion, etc.">
+            </div>
           </div>
 
-          <div class="campo">
-            <label class="campo__etiqueta" for="nombre">Nombre del producto</label>
-            <input id="nombre" name="nombre" type="text" placeholder="Ej. Frijoles rojos 1 lb" required>
-          </div>
-
-          <div class="campo">
-            <label class="campo__etiqueta" for="descripcion">Descripcion (opcional)</label>
-            <input id="descripcion" name="descripcion" type="text" placeholder="Marca, presentacion, etc.">
-          </div>
-
-          <div class="formulario__fila">
-            <div class="campo">
-              <label class="campo__etiqueta" for="categoria">Categoria</label>
-              <select id="categoria" name="categoria"></select>
-            </div>
-            <div class="campo">
-              <label class="campo__etiqueta" for="unidad">Unidad</label>
-              <select id="unidad" name="unidad"></select>
-            </div>
-          </div>
-
-          <div class="formulario__fila">
-            <div class="campo">
-              <label class="campo__etiqueta" for="precioCompra">Precio compra</label>
-              <input id="precioCompra" name="precioCompra" type="number" step="0.01" min="0" value="0">
-            </div>
-            <div class="campo">
-              <label class="campo__etiqueta" for="precioVenta">Precio venta</label>
-              <input id="precioVenta" name="precioVenta" type="number" step="0.01" min="0" value="0" required>
-            </div>
-          </div>
-
-          <div class="formulario__fila">
-            <div class="campo">
-              <label class="campo__etiqueta" for="existencia">Existencia</label>
-              <input id="existencia" name="existencia" type="number" step="1" min="0" value="0">
-            </div>
-            <div class="campo">
-              <label class="campo__etiqueta" for="impuesto">ISV (%)</label>
-              <input id="impuesto" name="impuesto" type="number" step="0.01" min="0" max="100" value="15">
-            </div>
-          </div>
-
-          <div class="campo">
+          <div class="campo formulario__foto">
             <label class="campo__etiqueta">Foto del producto</label>
             <div class="foto">
               <div class="foto__vista">
@@ -134,70 +169,45 @@
               </div>
             </div>
           </div>
+        </div>
 
-          <div class="formulario__acciones">
-            <button type="submit" class="boton" id="boton-guardar">Guardar producto</button>
-            <button type="button" class="boton boton--suave" id="boton-limpiar">Limpiar</button>
+        <div class="formulario__fila formulario__fila--cuatro">
+          <div class="campo">
+            <label class="campo__etiqueta" for="categoria">Categoria</label>
+            <select id="categoria" name="categoria"></select>
           </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- Listado -->
-    <section>
-      <div class="resumen">
-        <div class="resumen__dato">
-          <div class="resumen__valor" id="dato-total">0</div>
-          <p class="resumen__etiqueta">Productos registrados</p>
-        </div>
-        <div class="resumen__dato">
-          <div class="resumen__valor" id="dato-unidades">0</div>
-          <p class="resumen__etiqueta">Unidades en existencia</p>
-        </div>
-        <div class="resumen__dato resumen__dato--alerta">
-          <div class="resumen__valor" id="dato-bajos">0</div>
-          <p class="resumen__etiqueta">Escasos o agotados</p>
-        </div>
-        <div class="resumen__dato">
-          <div class="resumen__valor" id="dato-valor">—</div>
-          <p class="resumen__etiqueta">Valor del inventario</p>
-        </div>
-      </div>
-
-      <div class="tarjeta">
-        <div class="tarjeta__cabecera">
-          <div class="buscador">
-            <input type="search" id="buscador" placeholder="Buscar por nombre, codigo o categoria" autocomplete="off">
+          <div class="campo">
+            <label class="campo__etiqueta" for="unidad">Unidad</label>
+            <select id="unidad" name="unidad"></select>
           </div>
-          <span class="marca marca--neutro" id="contador-visible">0 productos</span>
+          <div class="campo">
+            <label class="campo__etiqueta" for="existencia">Existencia</label>
+            <input id="existencia" name="existencia" type="number" step="1" min="0" value="0">
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="impuesto">ISV (%)</label>
+            <input id="impuesto" name="impuesto" type="number" step="0.01" min="0" max="100" value="15">
+          </div>
         </div>
 
-        <div class="tabla-envoltura">
-          <table class="tabla">
-            <thead>
-              <tr>
-                <th class="col-foto"></th>
-                <th>Codigo</th>
-                <th>Producto</th>
-                <th>Categoria</th>
-                <th class="der">Compra</th>
-                <th class="der">Venta</th>
-                <th class="cen">Existencia</th>
-                <th class="cen">Estado</th>
-                <th class="der">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="cuerpo-tabla"></tbody>
-          </table>
+        <div class="formulario__fila">
+          <div class="campo">
+            <label class="campo__etiqueta" for="precioCompra">Precio compra</label>
+            <input id="precioCompra" name="precioCompra" type="number" step="0.01" min="0" value="0">
+          </div>
+          <div class="campo">
+            <label class="campo__etiqueta" for="precioVenta">Precio venta</label>
+            <input id="precioVenta" name="precioVenta" type="number" step="0.01" min="0" value="0" required>
+          </div>
         </div>
 
-        <div class="vacio" id="mensaje-vacio">
-          <span class="vacio__icono">📦</span>
-          Cargando inventario…
+        <div class="formulario__acciones">
+          <button type="button" class="boton boton--suave" id="boton-cancelar">Cancelar</button>
+          <button type="submit" class="boton" id="boton-guardar">Guardar producto</button>
         </div>
-      </div>
-    </section>
-  </main>
+      </form>
+    </div>
+  </div>
 
   <script type="module" src="/src/paginas/inventario.js"></script>
 </body>

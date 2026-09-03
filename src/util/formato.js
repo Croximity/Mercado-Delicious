@@ -42,3 +42,14 @@ export function sinTildes(texto) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
 }
+
+/**
+ * Plural en espanol para las unidades de venta: las terminadas en vocal
+ * suman "s" (libra -> libras) y el resto "es" (unidad -> unidades,
+ * galon -> galones).
+ */
+export function pluralizarUnidad(cantidad, unidad) {
+  const palabra = String(unidad || 'Unidad').toLowerCase();
+  if (Math.abs(Number(cantidad)) === 1) return palabra;
+  return /[aeiou]$/.test(palabra) ? `${palabra}s` : `${palabra}es`;
+}

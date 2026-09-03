@@ -2,25 +2,60 @@
 
 /* ------------------------------------------------------------ contenido */
 
+/* El alta y la edicion viven en un modal, asi que la tabla ocupa todo el ancho. */
 .contenido {
   max-width: 1500px;
   margin: 0 auto;
   padding: 24px;
-  display: grid;
-  grid-template-columns: 380px 1fr;
-  gap: 22px;
-  align-items: start;
 }
+
+.tarjeta__espacio { flex: 1; }
+
+/* Aviso para el cajero: explica por que no ve las acciones de administrador. */
+.nota-rol {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  border-radius: var(--radio);
+  border-left: 5px solid var(--azul);
+  background: #eaf2fb;
+  color: #1d4270;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.nota-rol__icono { font-size: 19px; line-height: 1.2; }
+
+/* ------------------------------------------------------------ formulario */
 
 .formulario { display: flex; flex-direction: column; gap: 15px; }
 .formulario__fila { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.formulario__acciones { display: flex; gap: 10px; margin-top: 4px; }
-.formulario__acciones .boton { flex: 1; }
+.formulario__fila--cuatro { grid-template-columns: repeat(4, 1fr); }
+
+.formulario__columnas { display: grid; grid-template-columns: 1fr 260px; gap: 18px; }
+.formulario__principal { display: flex; flex-direction: column; gap: 15px; }
+.formulario__foto { align-self: start; }
+
+.formulario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--linea);
+}
+
+.formulario__acciones .boton { min-width: 140px; }
 
 /* El campo de codigo es donde cae la lectura de la pistola. */
 .campo-codigo { position: relative; }
 
-.campo-codigo input {
+.campo-codigo { position: static; }
+.campo-codigo__caja { position: relative; }
+
+.campo-codigo__caja input {
   padding-right: 44px;
   font-family: "Consolas", "Courier New", monospace;
   font-size: 15px;
@@ -28,16 +63,18 @@
   text-align: left;
 }
 
+/* Centrado sobre el input, no sobre el bloque con etiqueta y ayuda. */
 .campo-codigo__icono {
   position: absolute;
   right: 12px;
-  bottom: 11px;
+  top: 50%;
+  transform: translateY(-50%);
   font-size: 17px;
   opacity: .45;
   pointer-events: none;
 }
 
-.campo-codigo--leido input {
+.campo-codigo--leido .campo-codigo__caja input {
   border-color: var(--verde-claro);
   background: var(--verde-suave);
   animation: destello .5s;
@@ -141,10 +178,6 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
 /* Al cajero se le ocultan las acciones exclusivas del administrador. */
 body[data-rol="cajero"] .solo-admin { display: none !important; }
 
-@media (max-width: 1080px) {
-  .contenido { grid-template-columns: 1fr; }
-}
-
 @media (max-width: 640px) {
   .panel-superior, .hardware, .contenido { padding-left: 14px; padding-right: 14px; }
   .formulario__fila { grid-template-columns: 1fr; }
@@ -173,3 +206,38 @@ body[data-rol="cajero"] .solo-admin { display: none !important; }
 
 .foto__controles { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex: 1; }
 .foto__controles .campo__ayuda { line-height: 1.45; }
+
+/* ---------------------------------------------------------------- modal */
+
+.modal--ancho { width: min(820px, 100%); max-height: 92vh; overflow-y: auto; padding: 24px 26px; }
+
+.modal__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.modal__cerrar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tinta-suave);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal__cerrar:hover { background: #f2f4f3; color: var(--tinta); }
+
+body.sin-scroll { overflow: hidden; }
+
+@media (max-width: 720px) {
+  .formulario__columnas { grid-template-columns: 1fr; }
+  .formulario__fila--cuatro { grid-template-columns: 1fr 1fr; }
+  .modal--ancho { padding: 18px; }
+}

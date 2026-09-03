@@ -44,6 +44,7 @@ const envolturaCodigo = elemento('envoltura-codigo');
 const cuerpoTabla = elemento('cuerpo-tabla');
 const mensajeVacio = elemento('mensaje-vacio');
 const buscador = elemento('buscador');
+const modal = elemento('modal-producto');
 
 let sesion = null;
 let productos = [];
@@ -68,14 +69,10 @@ sesionLista.then((datos) => {
   prepararHardware();
   suscribirInventario();
 
+  // El cajero consulta y ajusta existencias, pero no da de alta ni edita.
+  // Se lo decimos de frente en vez de dejarle controles apagados sin explicacion.
   if (!sesion.esAdministrador) {
-    // El cajero consulta y ajusta existencias, pero no da de alta ni edita.
-    formulario.querySelectorAll('input, select, textarea, button').forEach((control) => {
-      control.disabled = true;
-    });
-    elemento('titulo-formulario').textContent = 'Consulta de productos';
-    elemento('sub-formulario').textContent =
-      'Solo el administrador puede registrar o editar productos.';
+    elemento('nota-rol').classList.remove('oculto');
   }
 });
 
@@ -207,7 +204,7 @@ cuerpoTabla.addEventListener('click', async (evento) => {
   const acciones = {
     etiqueta: () => imprimirEtiquetaDe(producto),
     ajustar: () => pedirAjuste(producto),
-    editar: () => cargarEnFormulario(producto),
+    editar: () => abrirModal(producto),
     eliminar: () => confirmarEliminar(producto),
   };
 
@@ -229,7 +226,19 @@ function resaltarFila(codigo) {
 function prepararFormulario() {
   formulario.addEventListener('submit', guardar);
   prepararFoto();
-  elemento('boton-limpiar').addEventListener('click', limpiarFormulario);
+
+  elemento('boton-nuevo').addEventListener('click', () => abrirModal());
+  elemento('cerrar-modal').addEventListener('click', cerrarModal);
+  elemento('boton-cancelar').addEventListener('click', cerrarModal);
+
+  // Clic en el fondo oscuro y Escape cierran, como cualquier modal.
+  modal.addEventListener('click', (evento) => {
+    if (evento.target === modal) cerrarModal();
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' && !modal.classList.contains('oculto')) cerrarModal();
+  });
 
   elemento('generar-codigo').addEventListener('click', (evento) => {
     evento.preventDefault();
@@ -287,14 +296,36 @@ async function guardar(evento) {
         ? `Producto "${datos.nombre}" actualizado.`
         : `Producto "${datos.nombre}" agregado al inventario.`
     );
-    limpiarFormulario();
-    campoCodigo.focus();
+    cerrarModal();
   } catch (fallo) {
     console.error('Error guardando el producto:', fallo);
     avisarError(fallo.message || 'No se pudo guardar el producto.');
   } finally {
     boton.disabled = false;
   }
+}
+
+/**
+ * Abre el modal. Sin producto es un alta; con producto, una edicion.
+ * `codigoSugerido` sirve para el alta a partir de una lectura de la pistola.
+ */
+function abrirModal(producto = null, codigoSugerido = '') {
+  limpiarFormulario();
+
+  if (producto) cargarEnFormulario(producto);
+  else if (codigoSugerido) campoCodigo.value = codigoSugerido;
+
+  modal.classList.remove('oculto');
+  document.body.classList.add('sin-scroll');
+
+  const primero = producto || codigoSugerido ? elemento('nombre') : campoCodigo;
+  primero.focus();
+}
+
+function cerrarModal() {
+  modal.classList.add('oculto');
+  document.body.classList.remove('sin-scroll');
+  limpiarFormulario();
 }
 
 function cargarEnFormulario(producto) {
@@ -317,8 +348,6 @@ function cargarEnFormulario(producto) {
   elemento('titulo-formulario').textContent = 'Editar producto';
   elemento('sub-formulario').textContent = producto.nombre;
   elemento('boton-guardar').textContent = 'Guardar cambios';
-  elemento('nombre').focus();
-  formulario.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function limpiarFormulario() {
@@ -384,20 +413,27 @@ async function pedirAjuste(producto) {
 function prepararHardware() {
   // --- Lectora de codigo de barras -------------------------------------
   alEscanear(async (codigo) => {
-    campoCodigo.value = codigo;
-    envolturaCodigo.classList.add('campo-codigo--leido');
-    setTimeout(() => envolturaCodigo.classList.remove('campo-codigo--leido'), 600);
+    // Con el modal abierto la lectura llena el campo de codigo y nada mas.
+    if (!modal.classList.contains('oculto')) {
+      if (!campoCodigo.readOnly) {
+        campoCodigo.value = codigo;
+        destellarCodigo();
+      }
+      return;
+    }
 
-    // Si el codigo ya existe mostramos el producto; si no, queda listo para darlo de alta.
-    const existente = productos.find((p) => p.codigoBarras === codigo)
-      || (await obtenerProducto(codigo));
+    const existente =
+      productos.find((p) => p.codigoBarras === codigo) || (await obtenerProducto(codigo));
 
+    // Producto conocido: se muestra en la tabla. No abrimos el editor solo,
+    // porque lo normal al disparar sobre el inventario es consultar un precio.
     if (existente) {
       buscador.value = codigo;
       dibujarTabla();
       resaltarFila(codigo);
-      if (sesion.esAdministrador) cargarEnFormulario(existente);
-      exito(`${existente.nombre} · ${formatearDinero(existente.precioVenta)} · ${existente.existencia} en existencia`);
+      exito(
+        `${existente.nombre} · ${formatearDinero(existente.precioVenta)} · ${existente.existencia} en existencia`
+      );
       return;
     }
 
@@ -406,9 +442,9 @@ function prepararHardware() {
       return;
     }
 
-    limpiarFormulario();
-    campoCodigo.value = codigo;
-    elemento('nombre').focus();
+    // Codigo desconocido: es el momento exacto de darlo de alta.
+    abrirModal(null, codigo);
+    destellarCodigo();
     advertencia(`Codigo ${codigo} sin registrar. Complete los datos para agregarlo.`);
   });
 
@@ -461,6 +497,11 @@ function prepararHardware() {
       advertencia(fallo.message);
     }
   });
+}
+
+function destellarCodigo() {
+  envolturaCodigo.classList.add('campo-codigo--leido');
+  setTimeout(() => envolturaCodigo.classList.remove('campo-codigo--leido'), 600);
 }
 
 function pintarEstadoImpresora(estado) {
