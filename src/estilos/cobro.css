@@ -428,3 +428,28 @@
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 9px; }
   .producto__foto { height: 88px; }
 }
+
+/* ------------------------------------------- aviso de caja cerrada */
+
+.aviso-caja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 18px 0;
+  padding: 13px 16px;
+  border-radius: var(--radio);
+  border-left: 5px solid var(--naranja);
+  background: #fdf1e3;
+  color: #7a4410;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.aviso-caja__icono { font-size: 20px; }
+.aviso-caja div { flex: 1; }
+.aviso-caja .boton { background: var(--naranja); flex: 0 0 auto; }
+
+@media (max-width: 560px) {
+  .aviso-caja { margin: 12px 12px 0; flex-wrap: wrap; }
+  .aviso-caja .boton { width: 100%; }
+}

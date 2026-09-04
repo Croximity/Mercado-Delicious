@@ -34,6 +34,7 @@ import {
   abrirCajon,
 } from '../hardware/impresora.js';
 import { protegerPagina } from '../util/guardia.js';
+import { vigilarConexion } from '../util/conexion.js';
 import { formatearDinero, escaparHtml, sinTildes } from '../util/formato.js';
 import { exito, error as avisarError, advertencia, confirmar } from '../util/notificaciones.js';
 
@@ -48,6 +49,10 @@ const buscador = elemento('buscador');
 const modal = elemento('modal-producto');
 
 const AVISO_PENDIENTE = 'mercado.inventario.aviso';
+
+// Igual que en cobro: la cache abarata las lecturas, pero pintar miles de
+// filas no. Los totales de arriba siguen calculandose sobre el catalogo entero.
+const TOPE_TABLA = 100;
 
 let sesion = null;
 let productos = [];
@@ -66,6 +71,7 @@ sesionLista.then((datos) => {
   elemento('nombre-usuario').textContent = sesion.nombre;
   elemento('rol-usuario').textContent = sesion.rol;
   document.body.dataset.rol = sesion.rol;
+  vigilarConexion();
 
   mostrarAvisoPendiente();
   llenarSelectores();
@@ -165,8 +171,18 @@ function dibujarTabla() {
   }
 
   mensajeVacio.classList.add('oculto');
-  cuerpoTabla.innerHTML = lista.map(filaProducto).join('');
+
+  const visibles = lista.slice(0, TOPE_TABLA);
+  cuerpoTabla.innerHTML = visibles.map(filaProducto).join('');
   cuerpoTabla.querySelectorAll('.miniatura').forEach(cargarCuandoSeVea);
+
+  const tope = elemento('tope-tabla');
+  const ocultos = lista.length - visibles.length;
+  tope.classList.toggle('oculto', ocultos <= 0);
+  if (ocultos > 0) {
+    tope.textContent =
+      `Mostrando ${visibles.length} de ${lista.length} productos. Use el buscador para filtrar.`;
+  }
 }
 
 function filaProducto(producto) {

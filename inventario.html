@@ -4,18 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10603a">
-  <title>Inventario · Delicius Condimentos</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧂</text></svg>">
+  <title>Inventario · El Ahorro Familiar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
   <link rel="stylesheet" href="/src/estilos/base.css">
   <link rel="stylesheet" href="/src/estilos/shell.css">
   <link rel="stylesheet" href="/src/estilos/inventario.css">
 </head>
 <body>
   <header class="panel-superior">
-    <div class="panel-superior__logo"><span>🧂</span> Delicius Condimentos</div>
+    <div class="panel-superior__logo"><span>🛒</span> El Ahorro Familiar</div>
     <nav class="panel-superior__nav">
       <a class="panel-superior__enlace panel-superior__enlace--activo" href="/inventario.html">Inventario</a>
       <a class="panel-superior__enlace" href="/cobro.html">Cobro</a>
+      <a class="panel-superior__enlace" href="/caja.html">Caja</a>
     </nav>
     <div class="panel-superior__espacio"></div>
     <div class="panel-superior__usuario">
@@ -101,6 +102,8 @@
           <tbody id="cuerpo-tabla"></tbody>
         </table>
       </div>
+
+      <div class="tope oculto" id="tope-tabla"></div>
 
       <div class="vacio" id="mensaje-vacio">
         <span class="vacio__icono">📦</span>

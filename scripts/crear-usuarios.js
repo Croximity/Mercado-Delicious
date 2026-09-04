@@ -13,6 +13,7 @@
  */
 
 import { readFileSync, existsSync } from 'node:fs';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
@@ -24,16 +25,40 @@ const rutaLlave = process.env.FIREBASE_LLAVE || join(raiz, 'serviceAccountKey.js
 
 const DOMINIO = 'deliciuscondimentos.com';
 
+/*
+ * Nunca hay contrasenas escritas en el codigo: este archivo se versiona y el
+ * repositorio es publico. O se pasan por variable de entorno, o se generan
+ * al azar y se muestran una sola vez en la consola.
+ *
+ *   CLAVE_ADMIN='...' CLAVE_CAJERO='...' npm run usuarios
+ */
+const PALABRAS = [
+  'Roble', 'Cedro', 'Maiz', 'Canela', 'Laurel', 'Almendra', 'Comino', 'Tomillo',
+  'Naranja', 'Jengibre', 'Pimienta', 'Vainilla', 'Cacao', 'Romero', 'Anis', 'Nuez',
+];
+const SIMBOLOS = ['#', '$', '%', '&', '@', '?', '!', '+'];
+
+/** Contrasena tecleable pero no adivinable: dos palabras, numero y simbolo. */
+function generarClave() {
+  let a = PALABRAS[randomInt(PALABRAS.length)];
+  let b = PALABRAS[randomInt(PALABRAS.length)];
+  while (b === a) b = PALABRAS[randomInt(PALABRAS.length)];
+
+  const numero = String(randomInt(10, 100));
+  const simbolo = SIMBOLOS[randomInt(SIMBOLOS.length)];
+  return `${a}${simbolo}${numero}${b.toLowerCase()}`;
+}
+
 const USUARIOS = [
   {
     correo: `admin@${DOMINIO}`,
-    clave: process.env.CLAVE_ADMIN || 'Admin2026*',
+    clave: process.env.CLAVE_ADMIN || generarClave(),
     nombre: 'Administrador',
     rol: 'administrador',
   },
   {
     correo: `cajero@${DOMINIO}`,
-    clave: process.env.CLAVE_CAJERO || 'Cajero2026*',
+    clave: process.env.CLAVE_CAJERO || generarClave(),
     nombre: 'Cajero',
     rol: 'cajero',
   },
@@ -101,7 +126,7 @@ async function asegurarUsuario({ correo, clave, nombre, rol }) {
 }
 
 async function principal() {
-  console.log('\nCreando usuarios de Delicius Condimentos...\n');
+  console.log('\nCreando usuarios de El Ahorro Familiar...\n');
 
   const creados = [];
   for (const usuario of USUARIOS) {

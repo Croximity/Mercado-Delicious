@@ -11,6 +11,7 @@ import {
   serverTimestamp,
   addDoc,
   increment,
+  Timestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
 
@@ -116,12 +117,30 @@ export async function ajustarExistencia(codigo, cantidad, sesion, nota = '') {
   }, sesion);
 }
 
+/*
+ * Meses que se conserva la bitacora de inventario. Firestore borra solo los
+ * documentos cuyo campo `expiraEn` ya paso (politica TTL configurada en el
+ * proyecto). Dieciocho meses cubre un cierre anual completo con margen: una
+ * entrada de enero sigue disponible durante la revision del enero siguiente.
+ *
+ * Ojo: esto vale para la bitacora de existencias, NO para las ventas. Los
+ * tickets son respaldo fiscal y no llevan vencimiento.
+ */
+export const MESES_BITACORA = 18;
+
+function vencimientoBitacora() {
+  const fecha = new Date();
+  fecha.setMonth(fecha.getMonth() + MESES_BITACORA);
+  return Timestamp.fromDate(fecha);
+}
+
 export function registrarMovimiento(movimiento, sesion) {
   return addDoc(collection(db, 'movimientos'), {
     ...movimiento,
     usuarioUid: sesion.uid,
     usuarioCorreo: sesion.correo,
     fecha: serverTimestamp(),
+    expiraEn: vencimientoBitacora(),
   });
 }
 

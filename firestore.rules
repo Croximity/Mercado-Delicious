@@ -68,6 +68,26 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ---------- cajas ----------
+    // Sesiones de caja. Se abren, se mueven y se cierran; nunca se borran,
+    // porque son el respaldo del arqueo.
+    match /cajas/{id} {
+      allow read: if autorizado();
+      allow create: if autorizado()
+                    && request.resource.data.estado == 'abierta'
+                    && request.resource.data.abiertaPorUid == request.auth.uid;
+      allow update: if autorizado();
+      allow delete: if false;
+
+      // Ingresos y egresos de efectivo de esa sesion.
+      match /efectivo/{movimiento} {
+        allow read: if autorizado();
+        allow create: if autorizado()
+                      && request.resource.data.usuarioUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
     // ---------- contadores ----------
     // Correlativo de ticket. Se toca solo dentro de la transaccion de cobro.
     match /contadores/{nombre} {

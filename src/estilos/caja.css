@@ -1,0 +1,193 @@
+/* Pantalla de caja: apertura, flujo del turno y cierre con arqueo. */
+
+.caja-pagina { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+.cargando-caja { padding: 60px 20px; text-align: center; color: var(--tinta-suave); }
+
+/* ------------------------------------------------------------- apertura */
+
+.apertura { max-width: 480px; margin: 40px auto; padding: 34px; text-align: center; }
+.apertura__icono { font-size: 42px; margin-bottom: 12px; }
+.apertura__titulo { font-size: 21px; margin-bottom: 10px; }
+
+.apertura__texto {
+  color: var(--tinta-media);
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 24px !important;
+}
+
+.apertura__forma { text-align: left; }
+.apertura__forma input { font-size: 22px; font-weight: 700; padding: 13px; text-align: right; }
+.apertura__boton { margin-top: 16px; padding: 15px; font-size: 16px; }
+
+.apertura__nota {
+  margin-top: 18px !important;
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+
+/* -------------------------------------------------------- caja abierta */
+
+.encabezado-caja {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.encabezado-caja__titulo { font-size: 24px; margin-top: 8px; }
+.encabezado-caja__meta { font-size: 13px; color: var(--tinta-suave); margin-top: 4px !important; }
+.encabezado-caja__acciones { display: flex; flex-wrap: wrap; gap: 9px; }
+
+/* ---------------------------------------------------------------- arqueo */
+
+.arqueo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.arqueo__dato {
+  padding: 15px 17px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  border-left: 4px solid var(--linea);
+}
+
+.arqueo__etiqueta { font-size: 12px; color: var(--tinta-suave); }
+.arqueo__etiqueta small { font-weight: 600; }
+.arqueo__valor { font-size: 21px; font-weight: 700; margin-top: 5px; }
+
+.arqueo__dato--suma { border-left-color: var(--verde-claro); }
+.arqueo__dato--suma .arqueo__valor { color: var(--verde); }
+.arqueo__dato--resta { border-left-color: var(--naranja); }
+.arqueo__dato--resta .arqueo__valor { color: var(--naranja); }
+
+/* El esperado es el numero contra el que se cuenta la gaveta: destaca. */
+.arqueo__dato--total {
+  border: 0;
+  border-left: 4px solid #0d4e30;
+  background: linear-gradient(120deg, #10603a, #16794a);
+  color: #fff;
+}
+
+.arqueo__dato--total .arqueo__etiqueta { color: rgba(255, 255, 255, .8); }
+.arqueo__dato--total .arqueo__valor { color: #fff; font-size: 25px; }
+
+/* --------------------------------------------------------------- listas */
+
+.columnas-caja {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.lista { max-height: 420px; overflow-y: auto; }
+
+.renglon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--linea);
+}
+
+.renglon:last-child { border-bottom: 0; }
+.renglon__datos { min-width: 0; }
+.renglon__titulo { display: block; font-size: 13.5px; font-weight: 600; }
+.renglon__meta { font-size: 11.5px; color: var(--tinta-suave); }
+.renglon__monto { font-weight: 700; font-size: 14px; white-space: nowrap; }
+.renglon__monto--ingreso { color: var(--verde); }
+.renglon__monto--egreso { color: var(--naranja); }
+
+/* --------------------------------------------------------------- cierre */
+
+.modal--cierre { width: min(460px, 100%); }
+
+.cierre__esperado,
+.cierre__diferencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 15px;
+  border-radius: var(--radio-chico);
+  background: #f0f3f1;
+}
+
+.cierre__esperado span,
+.cierre__diferencia span {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--tinta-media);
+}
+
+.cierre__esperado strong { font-size: 21px; }
+.cierre__diferencia strong { font-size: 16px; }
+
+.cierre__diferencia--exacta { background: var(--verde-suave); }
+.cierre__diferencia--exacta strong { color: var(--verde); }
+.cierre__diferencia--sobrante { background: #fdf1e3; }
+.cierre__diferencia--sobrante strong { color: var(--naranja); }
+.cierre__diferencia--faltante { background: var(--rojo-suave); }
+.cierre__diferencia--faltante strong { color: var(--rojo); }
+
+.cierre__imprimir {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--tinta-media);
+  cursor: pointer;
+}
+
+.cierre__imprimir input { width: auto; }
+
+.formulario { display: flex; flex-direction: column; gap: 14px; }
+
+.formulario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+
+.modal__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.modal__cerrar {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tinta-suave);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal__cerrar:hover { background: #f2f4f3; color: var(--tinta); }
+
+@media (max-width: 820px) {
+  .caja-pagina { padding: 14px; }
+  .apertura { margin: 20px auto; padding: 24px; }
+  .encabezado-caja__acciones { width: 100%; }
+  .encabezado-caja__acciones .boton { flex: 1; }
+  .columnas-caja { grid-template-columns: minmax(0, 1fr); }
+}

@@ -206,3 +206,28 @@ textarea { resize: vertical; min-height: 68px; }
   .avisos { top: auto; bottom: 14px; left: 14px; right: 14px; max-width: none; }
   .modal { padding: 20px; }
 }
+
+/* ------------------------------------------------------- sin conexion */
+
+.sin-conexion {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 150;
+  display: none;
+  align-items: center;
+  gap: 11px;
+  width: min(520px, calc(100vw - 28px));
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  border-radius: var(--radio);
+  border-left: 5px solid var(--naranja);
+  background: #fdf1e3;
+  color: #7a4410;
+  font-size: 13.5px;
+  line-height: 1.45;
+  box-shadow: var(--sombra-alta);
+}
+
+.sin-conexion.visible { display: flex; animation: entrar .22s ease-out; }
+.sin-conexion span { font-size: 19px; }

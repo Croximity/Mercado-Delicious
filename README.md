@@ -1,4 +1,4 @@
-# Delicius Condimentos — Punto de venta e inventario
+# El Ahorro Familiar — Punto de venta e inventario
 
 Aplicacion web con Firebase (Auth + Firestore + Hosting) para el negocio.
 Pensada para funcionar en la caja con **lectora de codigo de barras**,
@@ -29,7 +29,7 @@ porque la app nunca llama a `createUserWithEmailAndPassword`.)
 ### 2. Crear la base de datos
 
 **Firestore Database → Crear base de datos** (modo produccion, region
-`us-central1` o la mas cercana).
+`nam5` o la mas cercana).
 
 ### 3. Crear los dos usuarios por defecto
 
@@ -41,10 +41,25 @@ guardela como `serviceAccountKey.json` en la raiz (ya esta en `.gitignore`) y co
 npm run usuarios
 ```
 
+| Rol | Usuario para entrar |
+|---|---|
+| Administrador | `admin` |
+| Cajero | `cajero` |
 
+En la pantalla de acceso basta escribir el usuario: el dominio se completa solo.
 
-El script es idempotente: correrlo de nuevo repone una contrasena olvidada.
-Se pueden cambiar con `CLAVE_ADMIN=... CLAVE_CAJERO=... npm run usuarios`.
+Las contrasenas **no viven en el repositorio**. El script genera una distinta
+para cada usuario y la muestra una unica vez en la consola; anotela en ese
+momento, porque Firebase las guarda con hash y no se pueden volver a leer.
+
+Para fijarlas usted mismo en lugar de que se generen:
+
+```bash
+CLAVE_ADMIN='...' CLAVE_CAJERO='...' npm run usuarios
+```
+
+El script es idempotente: correrlo de nuevo repone una contrasena olvidada
+(genera una nueva y la muestra).
 
 > El rol se guarda como *custom claim* del token, por eso las reglas de
 > Firestore lo leen sin consultar la base de datos.
@@ -162,7 +177,23 @@ o no se guarda nada. Una venta cobrada no se edita ni se borra.
 
 ### `movimientos/{id}`
 
-Bitacora de entradas y salidas. Solo se crea, nunca se edita ni se borra.
+Bitacora de entradas y salidas de existencias. Solo se crea, nunca se edita.
+
+Se conserva **18 meses** (un cierre anual completo con margen). Cada documento
+lleva un campo `expiraEn` con su fecha de vencimiento, pensado para una politica
+TTL de Firestore... que solo existe en plan Blaze. Mientras el proyecto siga en
+el plan gratuito, la limpieza es manual:
+
+```bash
+npm run limpiar          # muestra que se borraria, sin tocar nada
+npm run limpiar -- --si  # borra de verdad
+```
+
+Conviene correrlo un par de veces al ano. Si algun dia el proyecto pasa a Blaze,
+se activa el TTL sobre `expiraEn` y el script deja de hacer falta.
+
+> Esto vale **solo** para la bitacora de inventario. Las ventas no se borran
+> nunca: son respaldo fiscal.
 
 ### `usuarios/{uid}`
 

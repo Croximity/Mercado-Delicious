@@ -20,7 +20,7 @@ const CLAVE_MODO = 'mercado.impresora.modo';
 const ANCHO_TICKET = 42; // caracteres por linea en papel de 80 mm, fuente A
 
 export const NEGOCIO = {
-  nombre: 'DELICIUS CONDIMENTOS',
+  nombre: 'EL AHORRO FAMILIAR',
   direccion: 'Direccion del negocio',
   telefono: 'Tel: 0000-0000',
   rtn: 'RTN: 0000-0000-000000',
@@ -301,6 +301,57 @@ export async function imprimirEtiqueta(producto) {
   await enviarBytes(c.aUint8Array());
 }
 
+/**
+ * Corte de caja: el comprobante que firma el cajero al cerrar.
+ * Se imprime dos veces si hace falta (uno para la caja, otro para el dueno).
+ */
+export async function imprimirCorte(caja, resumen, cierre) {
+  if (!modoDirecto()) return imprimirEnNavegador(htmlCorte(caja, resumen, cierre));
+
+  const c = comandos().inicializar();
+
+  c.alinear(1).tamano(2, 2).negrita(true).linea(NEGOCIO.nombre).negrita(false).tamano(1, 1);
+  c.linea('CORTE DE CAJA').separador('=', ANCHO_TICKET);
+
+  c.alinear(0);
+  c.columnas(`Caja: ${caja.numero}`, formatearFechaHora(new Date()), ANCHO_TICKET);
+  c.linea(`Abrio:  ${caja.abiertaPor}`);
+  c.linea(`Cierra: ${cierre.cajero}`);
+  c.separador('-', ANCHO_TICKET);
+
+  c.columnas('Fondo inicial', formatearDinero(resumen.fondoInicial), ANCHO_TICKET);
+  c.columnas(`Ventas (${resumen.cantidadVentas})`, formatearDinero(resumen.ventas), ANCHO_TICKET);
+  c.columnas('  ISV incluido', formatearDinero(resumen.impuesto), ANCHO_TICKET);
+  c.columnas('Ingresos', formatearDinero(resumen.ingresos), ANCHO_TICKET);
+  c.columnas('Egresos', `-${formatearDinero(resumen.egresos)}`, ANCHO_TICKET);
+  c.separador('-', ANCHO_TICKET);
+
+  c.negrita(true);
+  c.columnas('EFECTIVO ESPERADO', formatearDinero(cierre.esperado), ANCHO_TICKET);
+  c.columnas('EFECTIVO CONTADO', formatearDinero(cierre.contado), ANCHO_TICKET);
+  c.negrita(false);
+
+  const etiqueta = cierre.diferencia === 0
+    ? 'SIN DIFERENCIA'
+    : cierre.diferencia > 0 ? 'SOBRANTE' : 'FALTANTE';
+  c.separador('-', ANCHO_TICKET);
+  c.negrita(true).tamano(1, 2);
+  c.columnas(etiqueta, formatearDinero(Math.abs(cierre.diferencia)), ANCHO_TICKET);
+  c.tamano(1, 1).negrita(false);
+
+  if (cierre.nota) {
+    c.separador('-', ANCHO_TICKET);
+    c.linea(`Nota: ${cierre.nota}`);
+  }
+
+  c.separador('=', ANCHO_TICKET);
+  c.avanzar(2);
+  c.alinear(1).linea('_______________________').linea('Firma del cajero');
+  c.avanzar(3).cortar();
+
+  await enviarBytes(c.aUint8Array());
+}
+
 /** Impresion de prueba para verificar que el hardware quedo bien conectado. */
 export async function imprimirPrueba() {
   const ventaDemo = {
@@ -391,6 +442,38 @@ function htmlTicket(venta) {
     <div class="fila grande"><span>TOTAL</span><span>${formatearDinero(venta.total)}</span></div>
     <hr>
     <div class="centro">${escapar(NEGOCIO.pie)}</div>
+  `);
+}
+
+function htmlCorte(caja, resumen, cierre) {
+  const fila = (etiqueta, valor, clase = '') =>
+    `<div class="fila ${clase}"><span>${escapar(etiqueta)}</span><span>${valor}</span></div>`;
+
+  const etiquetaDif = cierre.diferencia === 0
+    ? 'SIN DIFERENCIA'
+    : cierre.diferencia > 0 ? 'SOBRANTE' : 'FALTANTE';
+
+  return envoltura(`
+    <div class="centro grande">${escapar(NEGOCIO.nombre)}</div>
+    <div class="centro">CORTE DE CAJA</div>
+    <hr>
+    <div class="fila"><span>Caja: ${escapar(caja.numero)}</span><span>${formatearFechaHora(new Date())}</span></div>
+    <div>Abrio: ${escapar(caja.abiertaPor)}</div>
+    <div>Cierra: ${escapar(cierre.cajero)}</div>
+    <hr>
+    ${fila('Fondo inicial', formatearDinero(resumen.fondoInicial))}
+    ${fila(`Ventas (${resumen.cantidadVentas})`, formatearDinero(resumen.ventas))}
+    ${fila('  ISV incluido', formatearDinero(resumen.impuesto))}
+    ${fila('Ingresos', formatearDinero(resumen.ingresos))}
+    ${fila('Egresos', '-' + formatearDinero(resumen.egresos))}
+    <hr>
+    ${fila('EFECTIVO ESPERADO', formatearDinero(cierre.esperado))}
+    ${fila('EFECTIVO CONTADO', formatearDinero(cierre.contado))}
+    <hr>
+    ${fila(etiquetaDif, formatearDinero(Math.abs(cierre.diferencia)), 'grande')}
+    ${cierre.nota ? `<div>Nota: ${escapar(cierre.nota)}</div>` : ''}
+    <hr>
+    <div class="centro" style="margin-top:24px">_______________________<br>Firma del cajero</div>
   `);
 }
 

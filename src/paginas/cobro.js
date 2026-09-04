@@ -3,6 +3,7 @@ import { cerrarSesion } from '../firebase/auth.js';
 import { CATEGORIAS, escucharProductos, estaAgotado } from '../firebase/productos.js';
 import { cargarCuandoSeVea } from '../firebase/imagenes.js';
 import { calcularTotales, registrarVenta } from '../firebase/ventas.js';
+import { escucharCajaAbierta } from '../firebase/caja.js';
 import { alEscanear, simularLectura } from '../hardware/escaner.js';
 import {
   alCambiarImpresora,
@@ -12,6 +13,7 @@ import {
   abrirCajon,
 } from '../hardware/impresora.js';
 import { protegerPagina } from '../util/guardia.js';
+import { vigilarConexion } from '../util/conexion.js';
 import { formatearDinero, escaparHtml, sinTildes, pluralizarUnidad } from '../util/formato.js';
 import { exito, error as avisarError, advertencia, confirmar } from '../util/notificaciones.js';
 
@@ -23,6 +25,14 @@ const buscador = elemento('buscador');
 const campoRecibido = elemento('recibido');
 const mensajeVacio = elemento('mensaje-vacio');
 
+/*
+ * Tope de tarjetas pintadas de una vez. Con la cache de Firestore el costo de
+ * traer el catalogo deja de importar, pero dibujar miles de nodos en el DOM
+ * traba el navegador igual. Quien busca algo concreto usa la lectora o el
+ * buscador; la rejilla es para ojear.
+ */
+const TOPE_REJILLA = 60;
+
 // Monedas y billetes hondurenos de uso corriente, para cobrar sin teclear
 // el monto. Con "Exacto" delante son 10 botones: dos filas justas de cinco.
 const DENOMINACIONES = [1, 2, 5, 10, 20, 50, 100, 200, 500];
@@ -31,6 +41,7 @@ let sesion = null;
 let productos = [];
 let categoriaActiva = 'Todas';
 let cobrando = false;
+let cajaAbierta = null;
 
 /** codigoBarras -> { codigoBarras, nombre, precio, impuesto, cantidad, existencia } */
 const carrito = new Map();
@@ -44,11 +55,25 @@ protegerPagina({ requiereSesion: true, destino: '/index.html' }).then((datos) =>
   elemento('nombre-usuario').textContent = sesion.nombre;
   elemento('rol-usuario').textContent = sesion.rol;
   document.body.dataset.rol = sesion.rol;
+  vigilarConexion();
 
   dibujarCategorias();
   dibujarPagoRapido();
   prepararEventos();
   prepararHardware();
+
+  // El estado de la caja manda: si otra terminal la cierra, esta se entera.
+  escucharCajaAbierta(
+    (caja) => {
+      cajaAbierta = caja;
+      elemento('aviso-caja').classList.toggle('oculto', Boolean(caja));
+      actualizarCambio();
+    },
+    (fallo) => {
+      console.error('Error consultando la caja:', fallo);
+      avisarError('No se pudo consultar el estado de la caja.');
+    }
+  );
 
   escucharProductos(
     (lista) => {
@@ -107,8 +132,19 @@ function dibujarCatalogo() {
   }
 
   mensajeVacio.classList.add('oculto');
-  rejilla.innerHTML = lista.map(tarjetaProducto).join('');
+
+  const visibles = lista.slice(0, TOPE_REJILLA);
+  rejilla.innerHTML = visibles.map(tarjetaProducto).join('');
   rejilla.querySelectorAll('.miniatura').forEach(cargarCuandoSeVea);
+
+  const tope = elemento('tope-rejilla');
+  const ocultos = lista.length - visibles.length;
+  tope.classList.toggle('oculto', ocultos <= 0);
+  if (ocultos > 0) {
+    tope.textContent =
+      `Mostrando ${visibles.length} de ${lista.length} productos. ` +
+      'Escanee el codigo o afine la busqueda para encontrar el resto.';
+  }
 }
 
 function tarjetaProducto(producto) {
@@ -287,7 +323,12 @@ function actualizarCambio() {
   const cajaCambio = elemento('caja-cambio');
   const botonCobrar = elemento('cobrar');
 
-  const valido = carrito.size > 0 && Number.isFinite(recibido) && recibido >= total && total > 0;
+  const valido =
+    Boolean(cajaAbierta) &&
+    carrito.size > 0 &&
+    Number.isFinite(recibido) &&
+    recibido >= total &&
+    total > 0;
 
   if (!carrito.size || !campoRecibido.value) {
     elemento('total-cambio').textContent = '—';
@@ -493,6 +534,11 @@ function prepararAgregarRapido() {
 async function cobrar() {
   if (cobrando || !carrito.size) return;
 
+  if (!cajaAbierta) {
+    advertencia('Abra la caja antes de cobrar: sin turno abierto la venta no cuadraria en el arqueo.');
+    return;
+  }
+
   cobrando = true;
   const boton = elemento('cobrar');
   boton.disabled = true;
@@ -502,7 +548,7 @@ async function cobrar() {
   const recibido = Number(campoRecibido.value);
 
   try {
-    const venta = await registrarVenta({ articulos, recibido }, sesion);
+    const venta = await registrarVenta({ articulos, recibido, cajaId: cajaAbierta.id }, sesion);
 
     // La venta ya quedo firme. Si la impresora falla, el cobro no se pierde.
     try {

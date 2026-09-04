@@ -5,9 +5,10 @@ import {
   serverTimestamp,
   increment,
   query,
+  where,
   orderBy,
-  limit,
   getDocs,
+  Timestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
 
@@ -45,8 +46,12 @@ export function numeroDeVenta(correlativo) {
  * o se guarda todo, o no se guarda nada. Asi dos cajas cobrando a la vez no
  * pueden repetir el numero de ticket ni descuadrar el inventario.
  */
-export async function registrarVenta({ articulos, recibido }, sesion) {
+export async function registrarVenta({ articulos, recibido, cajaId }, sesion) {
   if (!articulos.length) throw new Error('No hay articulos en el cobro.');
+
+  // Sin caja abierta no se cobra: de lo contrario el efectivo entrante no
+  // pertenece a ningun arqueo y el cierre nunca cuadra.
+  if (!cajaId) throw new Error('No hay una caja abierta. Abra la caja antes de cobrar.');
 
   const totales = calcularTotales(articulos);
   const entregado = Number(recibido);
@@ -71,6 +76,7 @@ export async function registrarVenta({ articulos, recibido }, sesion) {
     transaccion.set(refVenta, {
       numero,
       correlativo,
+      cajaId,
       articulos: articulos.map((a) => ({
         codigoBarras: a.codigoBarras,
         nombre: a.nombre,
@@ -100,6 +106,7 @@ export async function registrarVenta({ articulos, recibido }, sesion) {
     return {
       id: refVenta.id,
       numero,
+      cajaId,
       fecha: new Date(),
       cajero: sesion.nombre,
       articulos,
@@ -111,12 +118,32 @@ export async function registrarVenta({ articulos, recibido }, sesion) {
   });
 }
 
-export async function ventasDelDia() {
-  const consulta = query(collection(db, COLECCION), orderBy('fecha', 'desc'), limit(50));
-  const instantanea = await getDocs(consulta);
-  const hoy = new Date().toDateString();
+/**
+ * Ventas de un dia, acotadas por rango de fecha en el servidor.
+ *
+ * Antes esto pedia las ultimas 50 y filtraba por fecha en el navegador, asi
+ * que el dia que se pasaran las 50 ventas el total salia incompleto sin avisar.
+ * El rango no necesita indice compuesto: filtra y ordena por el mismo campo.
+ */
+export async function ventasDelDia(fecha = new Date()) {
+  const inicio = new Date(fecha);
+  inicio.setHours(0, 0, 0, 0);
 
-  return instantanea.docs
-    .map((d) => ({ id: d.id, ...d.data() }))
-    .filter((venta) => venta.fecha?.toDate?.().toDateString() === hoy);
+  const fin = new Date(inicio);
+  fin.setDate(fin.getDate() + 1);
+
+  return ventasEntre(inicio, fin);
+}
+
+/** Ventas en [desde, hasta). Base para los reportes que vengan. */
+export async function ventasEntre(desde, hasta) {
+  const consulta = query(
+    collection(db, COLECCION),
+    where('fecha', '>=', Timestamp.fromDate(desde)),
+    where('fecha', '<', Timestamp.fromDate(hasta)),
+    orderBy('fecha', 'desc')
+  );
+
+  const instantanea = await getDocs(consulta);
+  return instantanea.docs.map((d) => ({ id: d.id, ...d.data() }));
 }

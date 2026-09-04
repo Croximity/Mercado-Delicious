@@ -4,10 +4,32 @@
       "collectionGroup": "productos",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "activo", "order": "ASCENDING" },
-        { "fieldPath": "nombre", "order": "ASCENDING" }
+        {
+          "fieldPath": "activo",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nombre",
+          "order": "ASCENDING"
+        }
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "ventas",
+      "fieldPath": "articulos",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "imagenes",
+      "fieldPath": "datos",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "movimientos",
+      "fieldPath": "expiraEn",
+      "indexes": []
+    }
+  ]
 }

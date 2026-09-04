@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Caja · El Ahorro Familiar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/shell.css">
+  <link rel="stylesheet" href="/src/estilos/caja.css">
+</head>
+<body>
+  <header class="panel-superior">
+    <div class="panel-superior__logo"><span>🛒</span> El Ahorro Familiar</div>
+    <nav class="panel-superior__nav">
+      <a class="panel-superior__enlace" href="/inventario.html">Inventario</a>
+      <a class="panel-superior__enlace" href="/cobro.html">Cobro</a>
+      <a class="panel-superior__enlace panel-superior__enlace--activo" href="/caja.html">Caja</a>
+    </nav>
+    <div class="panel-superior__espacio"></div>
+    <div class="panel-superior__usuario">
+      <strong id="nombre-usuario">—</strong>
+      <small id="rol-usuario">—</small>
+    </div>
+    <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
+  </header>
+
+  <main class="caja-pagina">
+    <div class="cargando-caja" id="cargando">Consultando el estado de la caja…</div>
+
+    <!-- Sin caja abierta -->
+    <section class="tarjeta apertura oculto" id="vista-cerrada">
+      <div class="apertura__icono">🔒</div>
+      <h2 class="apertura__titulo">La caja esta cerrada</h2>
+      <p class="apertura__texto">
+        Declare con cuanto efectivo empieza el turno. Ese fondo es el punto de
+        partida del arqueo: al cerrar se compara contra lo que haya en la gaveta.
+      </p>
+
+      <form class="apertura__forma" id="forma-apertura" novalidate>
+        <div class="campo">
+          <label class="campo__etiqueta" for="fondo">Fondo inicial en efectivo</label>
+          <input id="fondo" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+        </div>
+        <button type="submit" class="boton boton--bloque apertura__boton" id="boton-abrir">
+          Abrir caja
+        </button>
+      </form>
+
+      <p class="apertura__nota">Mientras la caja este cerrada no se pueden cobrar ventas.</p>
+    </section>
+
+    <!-- Caja abierta -->
+    <section class="oculto" id="vista-abierta">
+      <div class="encabezado-caja">
+        <div>
+          <span class="marca marca--ok">Caja abierta</span>
+          <h2 class="encabezado-caja__titulo" id="caja-numero">—</h2>
+          <p class="encabezado-caja__meta" id="caja-meta">—</p>
+        </div>
+        <div class="encabezado-caja__acciones">
+          <button type="button" class="boton boton--suave" id="boton-ingreso">＋ Ingreso</button>
+          <button type="button" class="boton boton--suave" id="boton-egreso">− Egreso</button>
+          <button type="button" class="boton boton--peligro" id="boton-cerrar">Cerrar caja</button>
+        </div>
+      </div>
+
+      <div class="arqueo">
+        <div class="arqueo__dato">
+          <p class="arqueo__etiqueta">Fondo inicial</p>
+          <div class="arqueo__valor" id="dato-fondo">—</div>
+        </div>
+        <div class="arqueo__dato arqueo__dato--suma">
+          <p class="arqueo__etiqueta">Ventas <small id="dato-cantidad">(0)</small></p>
+          <div class="arqueo__valor" id="dato-ventas">—</div>
+        </div>
+        <div class="arqueo__dato arqueo__dato--suma">
+          <p class="arqueo__etiqueta">Ingresos</p>
+          <div class="arqueo__valor" id="dato-ingresos">—</div>
+        </div>
+        <div class="arqueo__dato arqueo__dato--resta">
+          <p class="arqueo__etiqueta">Egresos</p>
+          <div class="arqueo__valor" id="dato-egresos">—</div>
+        </div>
+        <div class="arqueo__dato arqueo__dato--total">
+          <p class="arqueo__etiqueta">Efectivo esperado en gaveta</p>
+          <div class="arqueo__valor" id="dato-esperado">—</div>
+        </div>
+      </div>
+
+      <div class="columnas-caja">
+        <div class="tarjeta">
+          <div class="tarjeta__cabecera">
+            <h3 class="tarjeta__titulo">Ventas del turno</h3>
+            <span class="marca marca--neutro" id="contador-ventas">0</span>
+          </div>
+          <div class="lista" id="lista-ventas"></div>
+          <div class="vacio oculto" id="sin-ventas">
+            <span class="vacio__icono">🧾</span>
+            Todavia no se ha cobrado nada en este turno.
+          </div>
+        </div>
+
+        <div class="tarjeta">
+          <div class="tarjeta__cabecera">
+            <h3 class="tarjeta__titulo">Movimientos de efectivo</h3>
+            <span class="marca marca--neutro" id="contador-efectivo">0</span>
+          </div>
+          <div class="lista" id="lista-efectivo"></div>
+          <div class="vacio oculto" id="sin-efectivo">
+            <span class="vacio__icono">💵</span>
+            Sin ingresos ni egresos registrados.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Registrar ingreso o egreso de efectivo -->
+  <div class="modal-fondo oculto" id="modal-efectivo">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-efectivo">
+      <div class="modal__cabecera">
+        <h3 class="modal__titulo" id="titulo-efectivo">Registrar movimiento</h3>
+        <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">×</button>
+      </div>
+
+      <form class="formulario" id="forma-efectivo" novalidate>
+        <div class="campo">
+          <label class="campo__etiqueta" for="monto">Monto</label>
+          <input id="monto" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required>
+        </div>
+        <div class="campo">
+          <label class="campo__etiqueta" for="motivo">Motivo</label>
+          <select id="motivo"></select>
+        </div>
+        <div class="campo oculto" id="campo-detalle">
+          <label class="campo__etiqueta" for="detalle">Detalle</label>
+          <input id="detalle" type="text" placeholder="Especifique el motivo">
+        </div>
+        <div class="formulario__acciones">
+          <button type="button" class="boton boton--suave" data-cerrar>Cancelar</button>
+          <button type="submit" class="boton" id="boton-guardar-efectivo">Registrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cierre y arqueo -->
+  <div class="modal-fondo oculto" id="modal-cierre">
+    <div class="modal modal--cierre" role="dialog" aria-modal="true" aria-labelledby="titulo-cierre">
+      <div class="modal__cabecera">
+        <h3 class="modal__titulo" id="titulo-cierre">Cerrar caja</h3>
+        <button type="button" class="modal__cerrar" data-cerrar aria-label="Cerrar">×</button>
+      </div>
+
+      <p class="modal__detalle">
+        Cuente el efectivo de la gaveta y anote el total. El sistema calcula
+        la diferencia contra lo esperado.
+      </p>
+
+      <form class="formulario" id="forma-cierre" novalidate>
+        <div class="cierre__esperado">
+          <span>Efectivo esperado</span>
+          <strong id="cierre-esperado">—</strong>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="contado">Efectivo contado</label>
+          <input id="contado" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+        </div>
+
+        <div class="cierre__diferencia" id="cierre-caja-diferencia">
+          <span>Diferencia</span>
+          <strong id="cierre-diferencia">—</strong>
+        </div>
+
+        <div class="campo">
+          <label class="campo__etiqueta" for="nota">Nota (opcional)</label>
+          <input id="nota" type="text" placeholder="Explique el sobrante o faltante">
+        </div>
+
+        <label class="cierre__imprimir">
+          <input type="checkbox" id="imprimir-corte" checked>
+          Imprimir el corte al cerrar
+        </label>
+
+        <div class="formulario__acciones">
+          <button type="button" class="boton boton--suave" data-cerrar>Cancelar</button>
+          <button type="submit" class="boton boton--peligro" id="boton-confirmar-cierre">
+            Cerrar caja
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/src/paginas/caja.js"></script>
+</body>
+</html>
