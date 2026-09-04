@@ -175,26 +175,6 @@ los totales, el efectivo recibido y el cambio. La venta, el correlativo y el
 descuento de existencias ocurren en **una sola transaccion**: o se guarda todo,
 o no se guarda nada. Una venta cobrada no se edita ni se borra.
 
-### `movimientos/{id}`
-
-Bitacora de entradas y salidas de existencias. Solo se crea, nunca se edita.
-
-Se conserva **18 meses** (un cierre anual completo con margen). Cada documento
-lleva un campo `expiraEn` con su fecha de vencimiento, pensado para una politica
-TTL de Firestore... que solo existe en plan Blaze. Mientras el proyecto siga en
-el plan gratuito, la limpieza es manual:
-
-```bash
-npm run limpiar          # muestra que se borraria, sin tocar nada
-npm run limpiar -- --si  # borra de verdad
-```
-
-Conviene correrlo un par de veces al ano. Si algun dia el proyecto pasa a Blaze,
-se activa el TTL sobre `expiraEn` y el script deja de hacer falta.
-
-> Esto vale **solo** para la bitacora de inventario. Las ventas no se borran
-> nunca: son respaldo fiscal.
-
 ### `usuarios/{uid}`
 
 Perfil de respaldo del rol. Solo lo escribe el Admin SDK.

@@ -439,7 +439,7 @@ async function pedirAjuste(producto) {
   }
 
   try {
-    await ajustarExistencia(producto.codigoBarras, cantidad, sesion, 'Ajuste manual desde inventario');
+    await ajustarExistencia(producto.codigoBarras, cantidad, sesion);
     exito(
       `${cantidad > 0 ? 'Entrada' : 'Salida'} de ${Math.abs(cantidad)} registrada en "${producto.nombre}".`
     );

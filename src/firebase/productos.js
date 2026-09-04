@@ -9,9 +9,7 @@ import {
   query,
   orderBy,
   serverTimestamp,
-  addDoc,
   increment,
-  Timestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
 
@@ -73,13 +71,6 @@ export async function crearProducto(datos, sesion) {
     actualizadoPor: sesion.correo,
   });
 
-  await registrarMovimiento({
-    codigoBarras: codigo,
-    tipo: 'alta',
-    cantidad: Number(datos.existencia) || 0,
-    nota: 'Producto registrado',
-  }, sesion);
-
   return codigo;
 }
 
@@ -97,7 +88,7 @@ export async function eliminarProducto(codigo) {
 
 // Entradas y salidas de bodega. Usa increment() para que dos cajas
 // que mueven el mismo producto a la vez no se pisen entre si.
-export async function ajustarExistencia(codigo, cantidad, sesion, nota = '') {
+export async function ajustarExistencia(codigo, cantidad, sesion) {
   const delta = Number(cantidad);
   if (!Number.isFinite(delta) || delta === 0) {
     throw new Error('La cantidad del ajuste debe ser distinta de cero.');
@@ -107,40 +98,6 @@ export async function ajustarExistencia(codigo, cantidad, sesion, nota = '') {
     existencia: increment(delta),
     actualizadoEn: serverTimestamp(),
     actualizadoPor: sesion.correo,
-  });
-
-  await registrarMovimiento({
-    codigoBarras: codigo,
-    tipo: delta > 0 ? 'entrada' : 'salida',
-    cantidad: Math.abs(delta),
-    nota,
-  }, sesion);
-}
-
-/*
- * Meses que se conserva la bitacora de inventario. Firestore borra solo los
- * documentos cuyo campo `expiraEn` ya paso (politica TTL configurada en el
- * proyecto). Dieciocho meses cubre un cierre anual completo con margen: una
- * entrada de enero sigue disponible durante la revision del enero siguiente.
- *
- * Ojo: esto vale para la bitacora de existencias, NO para las ventas. Los
- * tickets son respaldo fiscal y no llevan vencimiento.
- */
-export const MESES_BITACORA = 18;
-
-function vencimientoBitacora() {
-  const fecha = new Date();
-  fecha.setMonth(fecha.getMonth() + MESES_BITACORA);
-  return Timestamp.fromDate(fecha);
-}
-
-export function registrarMovimiento(movimiento, sesion) {
-  return addDoc(collection(db, 'movimientos'), {
-    ...movimiento,
-    usuarioUid: sesion.uid,
-    usuarioCorreo: sesion.correo,
-    fecha: serverTimestamp(),
-    expiraEn: vencimientoBitacora(),
   });
 }
 

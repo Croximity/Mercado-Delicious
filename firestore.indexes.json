@@ -25,11 +25,6 @@
       "collectionGroup": "imagenes",
       "fieldPath": "datos",
       "indexes": []
-    },
-    {
-      "collectionGroup": "movimientos",
-      "fieldPath": "expiraEn",
-      "indexes": []
     }
   ]
 }

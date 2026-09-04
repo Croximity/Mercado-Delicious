@@ -21,8 +21,7 @@
     "deploy": "npm run build && firebase deploy",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
     "deploy:reglas": "firebase deploy --only firestore:rules",
-    "importar": "node scripts/importar-respaldo.js",
-    "limpiar": "node scripts/limpiar-bitacora.js"
+    "importar": "node scripts/importar-respaldo.js"
   },
   "dependencies": {
     "firebase": "^12.18.0"

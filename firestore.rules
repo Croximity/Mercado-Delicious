@@ -94,14 +94,6 @@ service cloud.firestore {
       allow read, write: if autorizado();
     }
 
-    // ---------- movimientos de inventario (bitacora) ----------
-    match /movimientos/{id} {
-      allow read: if autorizado();
-      allow create: if autorizado()
-                    && request.resource.data.usuarioUid == request.auth.uid;
-      allow update, delete: if false;
-    }
-
     // Todo lo demas queda cerrado
     match /{document=**} {
       allow read, write: if false;
