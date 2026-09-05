@@ -12,6 +12,7 @@ export default defineConfig({
         inventario: pagina('./inventario.html'),
         cobro: pagina('./cobro.html'),
         caja: pagina('./caja.html'),
+        reportes: pagina('./reportes.html'),
       },
     },
   },

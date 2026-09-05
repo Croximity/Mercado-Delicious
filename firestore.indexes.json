@@ -25,6 +25,16 @@
       "collectionGroup": "imagenes",
       "fieldPath": "datos",
       "indexes": []
+    },
+    {
+      "collectionGroup": "resumenes",
+      "fieldPath": "porProducto",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "resumenes",
+      "fieldPath": "porCajero",
+      "indexes": []
     }
   ]
 }

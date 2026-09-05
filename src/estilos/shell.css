@@ -110,6 +110,13 @@
 .tarjeta__cuerpo { padding: 20px; }
 
 
+/*
+ * Controles y enlaces exclusivos del administrador. Vive en la hoja compartida
+ * porque la navegacion aparece en las cuatro pantallas: si la regla estuviera
+ * solo en inventario.css, el cajero veria el enlace a Reportes desde cobro.
+ */
+body[data-rol="cajero"] .solo-admin { display: none !important; }
+
 /* -------------------------------------------------------- navegacion */
 
 .panel-superior__nav { display: flex; gap: 4px; margin-left: 10px; }
@@ -178,3 +185,17 @@
   .panel-superior__logo { font-size: 0; gap: 0; }
   .panel-superior__logo span { font-size: 17px; }
 }
+
+.hardware__select {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 7px 10px;
+  border-radius: var(--radio-chico);
+  border: 1.5px solid rgba(255, 255, 255, .2);
+  background: rgba(255, 255, 255, .12);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.hardware__select option { color: var(--tinta); background: var(--papel); }

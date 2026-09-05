@@ -88,6 +88,14 @@ service cloud.firestore {
       }
     }
 
+    // ---------- resumenes diarios ----------
+    // Los actualiza la transaccion de cobro (por eso escribe cualquier rol);
+    // el reporte que los consulta es exclusivo del administrador.
+    match /resumenes/{dia} {
+      allow read: if esAdministrador();
+      allow write: if autorizado();
+    }
+
     // ---------- contadores ----------
     // Correlativo de ticket. Se toca solo dentro de la transaccion de cobro.
     match /contadores/{nombre} {

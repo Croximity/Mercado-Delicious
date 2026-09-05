@@ -21,10 +21,12 @@
     "deploy": "npm run build && firebase deploy",
     "deploy:hosting": "npm run build && firebase deploy --only hosting",
     "deploy:reglas": "firebase deploy --only firestore:rules",
-    "importar": "node scripts/importar-respaldo.js"
+    "importar": "node scripts/importar-respaldo.js",
+    "resumenes": "node scripts/recalcular-resumenes.js"
   },
   "dependencies": {
-    "firebase": "^12.18.0"
+    "firebase": "^12.18.0",
+    "jsbarcode": "^3.12.3"
   },
   "devDependencies": {
     "firebase-admin": "^13.0.2",

@@ -8,7 +8,9 @@ import { alEscanear, simularLectura } from '../hardware/escaner.js';
 import {
   alCambiarImpresora,
   conectarSerial,
+  usarNavegador,
   reconectar,
+  desconectar,
   imprimirTicket,
   abrirCajon,
 } from '../hardware/impresora.js';
@@ -625,6 +627,14 @@ function prepararHardware() {
       if (fallo.name === 'NotFoundError') return;
       avisarError(fallo.message || 'No se pudo conectar la impresora.');
     }
+  });
+
+  // Salida cuando la impresora vive detras del driver de Windows: sin esto,
+  // quien conectaba un puerto equivocado quedaba atrapado en modo serie.
+  elemento('usar-navegador').addEventListener('click', async () => {
+    await desconectar().catch(() => {});
+    usarNavegador();
+    exito('Ahora se imprime por el driver de Windows (POS-80C).');
   });
 
   elemento('abrir-cajon').addEventListener('click', async () => {

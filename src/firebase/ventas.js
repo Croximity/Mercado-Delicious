@@ -11,6 +11,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
+import { referenciaDia, aporteDeVenta } from './resumenes.js';
 
 export const COLECCION = 'ventas';
 
@@ -73,7 +74,7 @@ export async function registrarVenta({ articulos, recibido, cajaId }, sesion) {
     );
 
     const refVenta = doc(collection(db, COLECCION));
-    transaccion.set(refVenta, {
+    const datosVenta = {
       numero,
       correlativo,
       cajaId,
@@ -93,7 +94,16 @@ export async function registrarVenta({ articulos, recibido, cajaId }, sesion) {
       usuarioCorreo: sesion.correo,
       cajero: sesion.nombre,
       fecha: serverTimestamp(),
-    });
+    };
+
+    transaccion.set(refVenta, datosVenta);
+
+    /*
+     * El resumen del dia se actualiza aqui dentro, no despues: al ir en la
+     * misma transaccion, o se guardan la venta y su resumen o no se guarda
+     * ninguno. Es lo que impide que el reporte quede desfasado de las ventas.
+     */
+    transaccion.set(referenciaDia(new Date()), aporteDeVenta(datosVenta), { merge: true });
 
     for (const articulo of articulos) {
       transaccion.update(doc(db, 'productos', articulo.codigoBarras), {

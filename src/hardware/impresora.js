@@ -14,9 +14,19 @@
 // Web Serial y WebUSB requieren Chrome/Edge/Opera sobre HTTPS o localhost.
 
 import { comandos } from './escpos.js';
-import { formatearDinero, formatearFechaHora } from '../util/formato.js';
+import { svgCodigoBarras } from './codigobarras.js';
+import { formatearDinero, formatearFechaHora, pluralizarUnidad } from '../util/formato.js';
 
 const CLAVE_MODO = 'mercado.impresora.modo';
+const CLAVE_BAUDIOS = 'mercado.impresora.baudios';
+
+/*
+ * Velocidades habituales en impresoras termicas. Si no coincide con la que
+ * trae configurada la impresora, el puerto abre sin error y los bytes salen,
+ * pero del otro lado no se entiende nada y no imprime. Es el motivo mas comun
+ * de "conecta pero no sale papel".
+ */
+export const BAUDIOS = [9600, 19200, 38400, 57600, 115200];
 const ANCHO_TICKET = 42; // caracteres por linea en papel de 80 mm, fuente A
 
 export const NEGOCIO = {
@@ -49,9 +59,36 @@ function avisar() {
   for (const oyente of oyentes) oyente(instantanea);
 }
 
+export function baudiosActuales() {
+  const guardado = Number(localStorage.getItem(CLAVE_BAUDIOS));
+  return BAUDIOS.includes(guardado) ? guardado : 9600;
+}
+
+export function fijarBaudios(valor) {
+  const numero = Number(valor);
+  if (BAUDIOS.includes(numero)) localStorage.setItem(CLAVE_BAUDIOS, String(numero));
+}
+
+/**
+ * Abre el puerto cuidando que no este ya abierto.
+ * open() sobre un puerto abierto lanza "the port is already open"; y cerrar
+ * primero es ademas la unica forma de aplicar una velocidad distinta.
+ */
+async function abrirPuerto(puerto, baudRate) {
+  if (puerto.readable || puerto.writable) {
+    try {
+      await puerto.close();
+    } catch (error) {
+      console.warn('No se pudo cerrar el puerto antes de reabrirlo:', error);
+    }
+  }
+  await puerto.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' });
+}
+
 export function estado() {
   return {
     modo: impresora.modo,
+    baudios: baudiosActuales(),
     conectada: impresora.conectada,
     descripcion: impresora.descripcion,
     soportaSerial: 'serial' in navigator,
@@ -66,21 +103,23 @@ function modoDirecto() {
 
 // ---------------------------------------------------------------- conexion
 
-export async function conectarSerial({ baudRate = 9600 } = {}) {
+export async function conectarSerial({ baudRate = baudiosActuales() } = {}) {
   if (!('serial' in navigator)) {
     throw new Error('Este navegador no soporta Web Serial. Use Chrome o Edge sobre HTTPS.');
   }
 
   const puerto = await navigator.serial.requestPort();
-  await puerto.open({ baudRate, dataBits: 8, stopBits: 1, parity: 'none', flowControl: 'none' });
+  await abrirPuerto(puerto, baudRate);
+  fijarBaudios(baudRate);
 
   const info = puerto.getInfo();
   impresora.puerto = puerto;
   impresora.modo = 'serial';
   impresora.conectada = true;
+  // El VID/PID sirve para confirmar que se eligio la impresora y no otro COM.
   impresora.descripcion = info.usbVendorId
-    ? `Puerto serie (VID ${info.usbVendorId.toString(16)}, PID ${info.usbProductId?.toString(16)})`
-    : 'Puerto serie';
+    ? `COM VID:${info.usbVendorId.toString(16)} PID:${info.usbProductId?.toString(16)} @ ${baudRate}`
+    : `Puerto serie @ ${baudRate} baudios`;
 
   localStorage.setItem(CLAVE_MODO, 'serial');
   avisar();
@@ -146,10 +185,10 @@ export async function reconectar() {
     const [puerto] = await navigator.serial.getPorts();
     if (puerto) {
       try {
-        await puerto.open({ baudRate: 9600 });
+        await abrirPuerto(puerto, baudiosActuales());
         impresora.puerto = puerto;
         impresora.conectada = true;
-        impresora.descripcion = 'Puerto serie (reconectado)';
+        impresora.descripcion = `Puerto serie reconectado @ ${baudiosActuales()}`;
         avisar();
         return true;
       } catch (error) {
@@ -224,8 +263,9 @@ async function enviarBytes(bytes) {
 export async function abrirCajon() {
   if (!modoDirecto()) {
     throw new Error(
-      'El cajon solo se abre con la impresora conectada por puerto serie o USB. ' +
-        'En modo navegador, configure el driver de Windows para abrirlo al imprimir.'
+      'En modo navegador el cajon no se abre desde la pagina. Configurelo en el ' +
+        'driver: Impresoras y escaneres > POS-80C > Preferencias > Cash Drawer, ' +
+        'con la opcion de abrir antes o despues de imprimir.'
     );
   }
   await enviarBytes(comandos().abrirCajon().aUint8Array());
@@ -352,6 +392,31 @@ export async function imprimirCorte(caja, resumen, cierre) {
   await enviarBytes(c.aUint8Array());
 }
 
+/**
+ * Prueba de nivel mas bajo posible: texto ASCII y saltos de linea, sin un solo
+ * comando ESC/POS. Sirve para separar dos causas que se confunden:
+ *
+ *   - No sale NADA  -> el puerto o la velocidad estan mal (o no es la impresora).
+ *   - Sale el texto -> el enlace funciona y el problema esta en los comandos.
+ *
+ * Se manda tambien un avance de papel para que el movimiento sea visible aunque
+ * el texto salga ilegible por velocidad equivocada.
+ */
+export async function imprimirTextoPlano() {
+  if (!modoDirecto()) {
+    throw new Error('Conecte la impresora por puerto serie o USB para esta prueba.');
+  }
+
+  const texto = `PRUEBA DIRECTA
+${baudiosActuales()} baudios
+${new Date().toLocaleTimeString()}
+`;
+  const bytes = [...texto].map((c) => c.charCodeAt(0) & 0x7f);
+  bytes.push(0x0a, 0x0a, 0x0a, 0x0a, 0x0a, 0x0a);
+
+  await enviarBytes(new Uint8Array(bytes));
+}
+
 /** Impresion de prueba para verificar que el hardware quedo bien conectado. */
 export async function imprimirPrueba() {
   const ventaDemo = {
@@ -407,15 +472,53 @@ function imprimirEnNavegador(html) {
 function envoltura(cuerpo) {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <style>
-  @page { size: 80mm auto; margin: 3mm; }
-  body { width: 72mm; margin: 0; font-family: "Courier New", monospace; font-size: 11px; color: #000; }
+  /*
+   * Hoja de estilo pensada para papel termico de 80 mm, que marca por puntos
+   * de calor y pierde los trazos finos. De ahi tres decisiones:
+   *
+   *  - Todo en negrita: es lo que mas mejora la legibilidad en termico.
+   *  - Sin monoespaciada: las columnas se alinean con flexbox, no rellenando
+   *    con espacios, asi que no hace falta y una sans se lee mucho mejor.
+   *  - print-color-adjust exact, para que el navegador no aclare el negro.
+   */
+  @page { size: 80mm auto; margin: 2mm 3mm; }
+
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  body {
+    width: 74mm;
+    margin: 0;
+    color: #000;
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
   .centro { text-align: center; }
-  .grande { font-size: 16px; font-weight: bold; }
-  .fila { display: flex; justify-content: space-between; gap: 6px; }
-  hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+  .grande { font-size: 17px; }
+  .enorme { font-size: 23px; letter-spacing: -.02em; }
+  .chico { font-size: 11.5px; }
+
+  .fila { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .fila span:last-child { white-space: nowrap; }
+
+  hr { border: 0; border-top: 2px solid #000; margin: 5px 0; }
+
   table { width: 100%; border-collapse: collapse; }
-  td { padding: 1px 0; vertical-align: top; }
-  .der { text-align: right; }
+  td { padding: 2px 0; vertical-align: top; }
+  .der { text-align: right; white-space: nowrap; }
+
+  /* Etiqueta de estante */
+  .etiqueta { padding: 2mm 0; }
+  .etiqueta .enorme { margin: 1mm 0; }
+
+  /*
+   * El SVG se imprime a su tamano natural: escalarlo deformaria el ancho de
+   * las barras y el lector dejaria de reconocerlas.
+   */
+  .barras { margin-top: 2mm; }
+  .barras svg { max-width: 100%; height: auto; }
 </style></head><body>${cuerpo}</body></html>`;
 }
 
@@ -439,7 +542,10 @@ function htmlTicket(venta) {
     <hr>
     <div class="fila"><span>Subtotal</span><span>${formatearDinero(venta.subtotal)}</span></div>
     <div class="fila"><span>ISV</span><span>${formatearDinero(venta.impuesto)}</span></div>
-    <div class="fila grande"><span>TOTAL</span><span>${formatearDinero(venta.total)}</span></div>
+    <div class="fila enorme"><span>TOTAL</span><span>${formatearDinero(venta.total)}</span></div>
+    ${venta.recibido != null ? `
+    <div class="fila"><span>Recibido</span><span>${formatearDinero(venta.recibido)}</span></div>
+    <div class="fila grande"><span>CAMBIO</span><span>${formatearDinero(venta.cambio)}</span></div>` : ''}
     <hr>
     <div class="centro">${escapar(NEGOCIO.pie)}</div>
   `);
@@ -470,7 +576,7 @@ function htmlCorte(caja, resumen, cierre) {
     ${fila('EFECTIVO ESPERADO', formatearDinero(cierre.esperado))}
     ${fila('EFECTIVO CONTADO', formatearDinero(cierre.contado))}
     <hr>
-    ${fila(etiquetaDif, formatearDinero(Math.abs(cierre.diferencia)), 'grande')}
+    ${fila(etiquetaDif, formatearDinero(Math.abs(cierre.diferencia)), 'enorme')}
     ${cierre.nota ? `<div>Nota: ${escapar(cierre.nota)}</div>` : ''}
     <hr>
     <div class="centro" style="margin-top:24px">_______________________<br>Firma del cajero</div>
@@ -478,13 +584,19 @@ function htmlCorte(caja, resumen, cierre) {
 }
 
 function htmlEtiqueta(producto) {
+  // El SVG ya incluye los digitos debajo de las barras, asi que no se repite
+  // el codigo como texto aparte.
+  const barras = svgCodigoBarras(producto.codigoBarras);
+
   return envoltura(`
-    <div class="centro">
+    <div class="centro etiqueta">
       <div class="grande">${escapar(producto.nombre)}</div>
-      <div>${escapar(producto.descripcion || '')}</div>
-      <div class="grande" style="font-size:22px">${formatearDinero(producto.precioVenta)}</div>
-      <div>por ${escapar(producto.unidad || 'Unidad')}</div>
-      <div style="margin-top:6px;font-family:monospace;letter-spacing:2px">${escapar(producto.codigoBarras)}</div>
+      ${producto.descripcion ? `<div class="chico">${escapar(producto.descripcion)}</div>` : ''}
+      <div class="enorme">${formatearDinero(producto.precioVenta)}</div>
+      <div class="chico">por ${escapar(pluralizarUnidad(1, producto.unidad))}</div>
+      <div class="barras">
+        ${barras || `<span style="font-family:monospace;letter-spacing:2px">${escapar(producto.codigoBarras)}</span>`}
+      </div>
     </div>
   `);
 }

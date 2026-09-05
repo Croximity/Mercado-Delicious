@@ -25,10 +25,16 @@ import {
 } from '../firebase/imagenes.js';
 import { alEscanear, simularLectura } from '../hardware/escaner.js';
 import {
+  BAUDIOS,
+  baudiosActuales,
+  fijarBaudios,
+  imprimirTextoPlano,
   alCambiarImpresora,
   conectarSerial,
+  usarNavegador,
   conectarUSB,
   reconectar,
+  desconectar,
   imprimirPrueba,
   imprimirEtiqueta,
   abrirCajon,
@@ -520,14 +526,47 @@ function prepararHardware() {
     }
   });
 
+  // Selector de velocidad: cambiarlo obliga a reconectar para que tome efecto.
+  const selector = elemento('baudios');
+  selector.innerHTML = BAUDIOS.map(
+    (v) => `<option value="${v}">${v} baudios</option>`
+  ).join('');
+  selector.value = String(baudiosActuales());
+
+  selector.addEventListener('change', () => {
+    fijarBaudios(selector.value);
+    advertencia(`Velocidad fijada en ${selector.value}. Vuelva a conectar la impresora para aplicarla.`);
+  });
+
+  elemento('probar-directo').addEventListener('click', async () => {
+    try {
+      await imprimirTextoPlano();
+      advertencia(
+        'Bytes enviados. Si NO salio papel, el puerto o la velocidad estan mal. ' +
+          'Si salio texto (aunque sea raro), el enlace funciona.'
+      );
+    } catch (fallo) {
+      console.error('Error en la prueba directa:', fallo);
+      avisarError(fallo.message || 'No se pudo enviar la prueba.');
+    }
+  });
+
   elemento('probar-impresion').addEventListener('click', async () => {
     try {
       await imprimirPrueba();
-      exito('Ticket de prueba enviado a la impresora.');
+      advertencia('Ticket enviado al puerto. Revise si salio papel: enviar no garantiza imprimir.');
     } catch (fallo) {
       console.error('Error imprimiendo la prueba:', fallo);
       avisarError(fallo.message || 'No se pudo imprimir.');
     }
+  });
+
+  // Salida cuando la impresora vive detras del driver de Windows: sin esto,
+  // quien conectaba un puerto equivocado quedaba atrapado en modo serie.
+  elemento('usar-navegador').addEventListener('click', async () => {
+    await desconectar().catch(() => {});
+    usarNavegador();
+    exito('Ahora se imprime por el driver de Windows (POS-80C).');
   });
 
   elemento('abrir-cajon').addEventListener('click', async () => {

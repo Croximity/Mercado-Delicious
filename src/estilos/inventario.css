@@ -178,8 +178,6 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
 .vacio__icono { font-size: 40px; display: block; margin-bottom: 10px; }
 
 /* Al cajero se le ocultan las acciones exclusivas del administrador. */
-body[data-rol="cajero"] .solo-admin { display: none !important; }
-
 @media (max-width: 640px) {
   .panel-superior, .hardware, .contenido { padding-left: 14px; padding-right: 14px; }
   .formulario__fila { grid-template-columns: minmax(0, 1fr); }

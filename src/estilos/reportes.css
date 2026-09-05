@@ -1,0 +1,207 @@
+/* Modulo de reportes (solo administrador). */
+
+.reportes { max-width: 1150px; margin: 0 auto; padding: 22px; }
+
+/* --------------------------------------------------------------- controles */
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.controles__espacio { flex: 1; }
+
+.periodos { display: flex; gap: 3px; padding: 3px; background: #e7ecea; border-radius: 999px; }
+
+.periodo {
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tinta-media);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+
+.periodo:hover { color: var(--verde); }
+.periodo--activo { background: var(--papel); color: var(--verde); box-shadow: var(--sombra); }
+
+.navegacion { display: flex; gap: 5px; }
+.navegacion .boton--chico { min-width: 40px; justify-content: center; }
+
+/* ------------------------------------------------------------- encabezado */
+
+.encabezado-reporte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--linea);
+}
+
+.encabezado-reporte__titulo { font-size: 23px; }
+.encabezado-reporte__rango { font-size: 14px; color: var(--tinta-media); margin-top: 4px !important; }
+
+.encabezado-reporte__negocio { text-align: right; font-size: 12px; color: var(--tinta-suave); }
+.encabezado-reporte__negocio strong { display: block; font-size: 14px; color: var(--tinta); }
+
+.cargando-reporte { padding: 60px 20px; text-align: center; color: var(--tinta-suave); }
+
+/* ---------------------------------------------------------------- tarjetas */
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.tarjeta-dato {
+  padding: 15px 17px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.tarjeta-dato__etiqueta { font-size: 12px; color: var(--tinta-suave); }
+.tarjeta-dato__valor { font-size: 22px; font-weight: 700; margin-top: 5px; }
+
+.tarjeta-dato--principal { border-left: 4px solid var(--verde); }
+.tarjeta-dato--principal .tarjeta-dato__valor { font-size: 27px; color: var(--verde); }
+
+/* ----------------------------------------------------------------- bloques */
+
+.bloque {
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.bloque__titulo { font-size: 15px; margin-bottom: 14px; }
+
+.columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; align-items: start; }
+.columnas .bloque { margin-bottom: 0; }
+
+/* ------------------------------------------------------------- grafico */
+
+.grafico { display: flex; flex-direction: column; gap: 2px; }
+
+.fila-dia {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 34px 96px;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 4px;
+  border-radius: 6px;
+}
+
+.fila-dia:hover { background: #f4f7f5; }
+
+.fila-dia__fecha { font-size: 12px; color: var(--tinta-media); white-space: nowrap; }
+.fila-dia__semana { color: var(--tinta-suave); text-transform: capitalize; }
+
+/* La pista da la referencia de escala: sin ella una barra corta no se
+   distingue de un dia sin datos. */
+.fila-dia__pista {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background: #eef1f0;
+}
+
+.fila-dia__barra {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  min-width: 3px;
+  /* Extremo del dato redondeado, anclado a la linea base de la izquierda. */
+  border-radius: 4px 4px 4px 4px;
+  background: #16794a;
+}
+
+.fila-dia__tickets { font-size: 11.5px; color: var(--tinta-suave); text-align: right; }
+.fila-dia__monto { font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap; }
+
+.fila-dia--vacia .fila-dia__monto { font-weight: 400; color: var(--tinta-suave); }
+
+/* ------------------------------------------------------------- tablas */
+
+.tabla-reporte { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+
+.tabla-reporte th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1.5px solid var(--linea);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--tinta-media);
+}
+
+.tabla-reporte td { padding: 9px 10px; border-bottom: 1px solid var(--linea); }
+.tabla-reporte tr:last-child td { border-bottom: 0; }
+.tabla-reporte .der { text-align: right; white-space: nowrap; }
+
+.celda-titulo { display: block; font-weight: 600; }
+.celda-codigo { font-family: "Consolas", "Courier New", monospace; font-size: 11px; color: var(--tinta-suave); }
+.tabla-reporte__vacia { text-align: center; color: var(--tinta-suave); padding: 26px !important; }
+
+/* ------------------------------------------------------------ impresion */
+
+@media print {
+  /*
+   * El dato lo lleva el largo de la barra, no su color, asi que el reporte se
+   * lee igual en blanco y negro. Aun asi las barras se fuerzan a negro y se
+   * pide print-color-adjust, porque por defecto el navegador aclara los
+   * fondos al imprimir y se perderian.
+   */
+  @page { size: A4 portrait; margin: 14mm; }
+
+  .no-imprimir { display: none !important; }
+
+  body { background: #fff; color: #000; }
+
+  .reportes { max-width: none; padding: 0; }
+
+  .tarjeta-dato,
+  .bloque {
+    box-shadow: none;
+    border: 1px solid #999;
+    break-inside: avoid;
+  }
+
+  .tarjeta-dato--principal .tarjeta-dato__valor { color: #000; }
+
+  .fila-dia,
+  .tabla-reporte tr { break-inside: avoid; }
+
+  .fila-dia__pista { background: #e0e0e0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .fila-dia__barra { background: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  .columnas { display: block; }
+  .columnas .bloque { margin-bottom: 12px; }
+  .sin-conexion { display: none !important; }
+}
+
+@media (max-width: 640px) {
+  .reportes { padding: 14px; }
+  .periodos { flex: 1 0 100%; }
+  .periodo { flex: 1; padding: 10px 8px; }
+  .fila-dia { grid-template-columns: 68px minmax(0, 1fr) 84px; }
+  .fila-dia__tickets { display: none; }
+}

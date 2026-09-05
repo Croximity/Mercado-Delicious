@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Reportes · El Ahorro Familiar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/shell.css">
+  <link rel="stylesheet" href="/src/estilos/reportes.css">
+</head>
+<body>
+  <header class="panel-superior no-imprimir">
+    <div class="panel-superior__logo"><span>🛒</span> El Ahorro Familiar</div>
+    <nav class="panel-superior__nav">
+      <a class="panel-superior__enlace" href="/inventario.html">Inventario</a>
+      <a class="panel-superior__enlace" href="/cobro.html">Cobro</a>
+      <a class="panel-superior__enlace" href="/caja.html">Caja</a>
+      <a class="panel-superior__enlace panel-superior__enlace--activo" href="/reportes.html">Reportes</a>
+    </nav>
+    <div class="panel-superior__espacio"></div>
+    <div class="panel-superior__usuario">
+      <strong id="nombre-usuario">—</strong>
+      <small id="rol-usuario">—</small>
+    </div>
+    <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
+  </header>
+
+  <main class="reportes">
+    <div class="controles no-imprimir">
+      <div class="periodos" role="group" aria-label="Periodo del reporte">
+        <button type="button" class="periodo periodo--activo" data-periodo="dia">Dia</button>
+        <button type="button" class="periodo" data-periodo="semana">Semana</button>
+        <button type="button" class="periodo" data-periodo="mes">Mes</button>
+      </div>
+
+      <div class="navegacion">
+        <button type="button" class="boton boton--suave boton--chico" id="anterior" aria-label="Periodo anterior">‹</button>
+        <button type="button" class="boton boton--suave boton--chico" id="hoy">Hoy</button>
+        <button type="button" class="boton boton--suave boton--chico" id="siguiente" aria-label="Periodo siguiente">›</button>
+      </div>
+
+      <div class="controles__espacio"></div>
+      <button type="button" class="boton" id="imprimir">Imprimir reporte</button>
+    </div>
+
+    <header class="encabezado-reporte">
+      <div>
+        <h1 class="encabezado-reporte__titulo" id="titulo-periodo">—</h1>
+        <p class="encabezado-reporte__rango" id="rango-periodo">—</p>
+      </div>
+      <div class="encabezado-reporte__negocio">
+        <strong>El Ahorro Familiar</strong>
+        <span id="generado">—</span>
+      </div>
+    </header>
+
+    <div class="cargando-reporte" id="cargando">Consultando ventas…</div>
+
+    <div id="contenido" class="oculto">
+      <section class="tarjetas">
+        <div class="tarjeta-dato tarjeta-dato--principal">
+          <p class="tarjeta-dato__etiqueta">Vendido</p>
+          <div class="tarjeta-dato__valor" id="dato-total">—</div>
+        </div>
+        <div class="tarjeta-dato">
+          <p class="tarjeta-dato__etiqueta">Tickets</p>
+          <div class="tarjeta-dato__valor" id="dato-tickets">—</div>
+        </div>
+        <div class="tarjeta-dato">
+          <p class="tarjeta-dato__etiqueta">Ticket promedio</p>
+          <div class="tarjeta-dato__valor" id="dato-promedio">—</div>
+        </div>
+        <div class="tarjeta-dato">
+          <p class="tarjeta-dato__etiqueta">Articulos vendidos</p>
+          <div class="tarjeta-dato__valor" id="dato-articulos">—</div>
+        </div>
+        <div class="tarjeta-dato">
+          <p class="tarjeta-dato__etiqueta">ISV incluido</p>
+          <div class="tarjeta-dato__valor" id="dato-isv">—</div>
+        </div>
+      </section>
+
+      <section class="bloque" id="bloque-dias">
+        <h2 class="bloque__titulo">Ventas por dia</h2>
+        <div class="grafico" id="grafico-dias"></div>
+      </section>
+
+      <div class="columnas">
+        <section class="bloque">
+          <h2 class="bloque__titulo">Productos mas vendidos</h2>
+          <div class="tabla-envoltura">
+            <table class="tabla-reporte">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th class="der">Unid.</th>
+                  <th class="der">Importe</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-productos"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="bloque">
+          <h2 class="bloque__titulo">Por cajero</h2>
+          <div class="tabla-envoltura">
+            <table class="tabla-reporte">
+              <thead>
+                <tr>
+                  <th>Cajero</th>
+                  <th class="der">Tickets</th>
+                  <th class="der">Importe</th>
+                </tr>
+              </thead>
+              <tbody id="tabla-cajeros"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="vacio oculto" id="sin-ventas">
+        <span class="vacio__icono">📊</span>
+        No hubo ventas en este periodo.
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/src/paginas/reportes.js"></script>
+</body>
+</html>
