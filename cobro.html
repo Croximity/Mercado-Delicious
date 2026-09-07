@@ -124,6 +124,37 @@
     </aside>
   </main>
 
+  <!-- Queda abierto despues de imprimir, con la venta recien cobrada -->
+  <div class="modal-fondo oculto" id="modal-venta">
+    <div class="modal modal--venta" role="dialog" aria-modal="true" aria-labelledby="titulo-venta">
+      <div class="venta-hecha__marca">✓</div>
+      <h3 class="modal__titulo" id="titulo-venta">Venta cobrada</h3>
+      <p class="venta-hecha__numero" id="venta-numero">—</p>
+
+      <div class="venta-hecha__cambio" id="caja-cambio-final">
+        <span>Cambio a entregar</span>
+        <strong id="venta-cambio">—</strong>
+      </div>
+
+      <div class="venta-hecha__detalle" id="venta-detalle"></div>
+
+      <div class="venta-hecha__totales">
+        <div class="ticket__fila"><span>Recibido</span><span id="venta-recibido">—</span></div>
+        <div class="ticket__fila ticket__fila--grande"><span>TOTAL</span><span id="venta-total">—</span></div>
+      </div>
+
+      <div class="venta-hecha__acciones">
+        <button type="button" class="boton boton--suave" id="venta-reimprimir">Reimprimir</button>
+        <button type="button" class="boton boton--naranja" id="venta-editar">Editar factura</button>
+        <button type="button" class="boton" id="venta-listo">Listo</button>
+      </div>
+
+      <p class="venta-hecha__nota">
+        Editar anula esta factura, repone las existencias y devuelve los productos al cobro.
+      </p>
+    </div>
+  </div>
+
   <script type="module" src="/src/paginas/cobro.js"></script>
 </body>
 </html>

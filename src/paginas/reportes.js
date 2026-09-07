@@ -11,7 +11,7 @@ import {
 import { protegerPagina } from '../util/guardia.js';
 import { vigilarConexion } from '../util/conexion.js';
 import { formatearDinero, escaparHtml } from '../util/formato.js';
-import { error as avisarError } from '../util/notificaciones.js';
+import { error as avisarError, exito } from '../util/notificaciones.js';
 
 const elemento = (id) => document.getElementById(id);
 
@@ -19,6 +19,7 @@ let sesion = null;
 let periodo = 'dia';
 let desplazamiento = 0;
 let cargando = false;
+let ultimoReporte = null;
 
 const fechaCorta = new Intl.DateTimeFormat('es-HN', { day: '2-digit', month: 'short' });
 const fechaLarga = new Intl.DateTimeFormat('es-HN', { dateStyle: 'long' });
@@ -66,6 +67,7 @@ function prepararEventos() {
   elemento('siguiente').addEventListener('click', () => { desplazamiento += 1; cargar(); });
   elemento('hoy').addEventListener('click', () => { desplazamiento = 0; cargar(); });
   elemento('imprimir').addEventListener('click', () => window.print());
+  elemento('descargar').addEventListener('click', descargarPdf);
 }
 
 // -------------------------------------------------------------------- carga
@@ -118,6 +120,14 @@ function pintarEncabezado({ desde, hasta }) {
 
 function pintarReporte(resumenes, rango) {
   const suma = totales(resumenes);
+
+  // El PDF se arma con exactamente lo que quedo en pantalla.
+  ultimoReporte = {
+    totales: suma,
+    dias: serieDiaria(resumenes, rango),
+    productos: productos(resumenes),
+    cajeros: cajeros(resumenes),
+  };
 
   elemento('dato-total').textContent = formatearDinero(suma.total);
   elemento('dato-tickets').textContent = suma.tickets;
@@ -211,4 +221,34 @@ function pintarCajeros(cajeros) {
       </tr>`
     )
     .join('');
+}
+
+// ---------------------------------------------------------------------- pdf
+
+async function descargarPdf() {
+  if (!ultimoReporte) return;
+
+  const boton = elemento('descargar');
+  boton.disabled = true;
+  boton.textContent = 'Generando…';
+
+  try {
+    // Carga diferida: jsPDF solo se descarga si de verdad se pide un PDF.
+    const { descargarReportePdf } = await import('../util/reportepdf.js');
+
+    await descargarReportePdf({
+      negocio: 'El Ahorro Familiar',
+      titulo: elemento('titulo-periodo').textContent,
+      rango: elemento('rango-periodo').textContent,
+      ...ultimoReporte,
+    });
+
+    exito('PDF descargado.');
+  } catch (fallo) {
+    console.error('Error generando el PDF:', fallo);
+    avisarError('No se pudo generar el PDF.');
+  } finally {
+    boton.disabled = false;
+    boton.textContent = 'Descargar PDF';
+  }
 }

@@ -49,11 +49,15 @@ function claveSegura(valor) {
 }
 
 /**
- * Construye el objeto que suma una venta al resumen de su dia.
- * Se aplica con set(..., { merge: true }): los increment() se acumulan sobre
- * lo que ya haya, y los mapas anidados se fusionan en vez de reemplazarse.
+ * Construye el objeto que suma (signo 1) o resta (signo -1) una venta al
+ * resumen de su dia. Se aplica con set(..., { merge: true }): los increment()
+ * se acumulan sobre lo que ya haya y los mapas anidados se fusionan.
+ *
+ * `dia` es obligatorio al anular: hay que descontar del resumen del dia en que
+ * se cobro la venta, no del de hoy. Anular ayer una venta de anteayer y restarla
+ * del dia equivocado dejaria los dos reportes mal.
  */
-export function aporteDeVenta(venta) {
+export function aporteDeVenta(venta, { signo = 1, dia = new Date() } = {}) {
   const articulos = venta.articulos || [];
 
   const unidades = articulos.reduce((s, a) => s + (Number(a.cantidad) || 0), 0);
@@ -65,8 +69,8 @@ export function aporteDeVenta(venta) {
     if (!productos[clave]) {
       productos[clave] = { nombre: a.nombre, cantidad: 0, total: 0 };
     }
-    productos[clave].cantidad += Number(a.cantidad) || 0;
-    productos[clave].total += Number(a.total) || 0;
+    productos[clave].cantidad += (Number(a.cantidad) || 0) * signo;
+    productos[clave].total += (Number(a.total) || 0) * signo;
   }
 
   const porProducto = {};
@@ -80,16 +84,16 @@ export function aporteDeVenta(venta) {
   }
 
   return {
-    fecha: claveDia(new Date()),
-    total: increment(Number(venta.total) || 0),
-    impuesto: increment(Number(venta.impuesto) || 0),
-    tickets: increment(1),
-    articulos: increment(unidades),
+    fecha: claveDia(dia),
+    total: increment((Number(venta.total) || 0) * signo),
+    impuesto: increment((Number(venta.impuesto) || 0) * signo),
+    tickets: increment(signo),
+    articulos: increment(unidades * signo),
     porCajero: {
       [cajero]: {
         nombre: venta.cajero || venta.usuarioCorreo || 'Sin identificar',
-        tickets: increment(1),
-        total: increment(Number(venta.total) || 0),
+        tickets: increment(signo),
+        total: increment((Number(venta.total) || 0) * signo),
       },
     },
     porProducto,

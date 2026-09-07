@@ -2,7 +2,7 @@ import '../firebase/config.js';
 import { cerrarSesion } from '../firebase/auth.js';
 import { CATEGORIAS, escucharProductos, estaAgotado } from '../firebase/productos.js';
 import { cargarCuandoSeVea } from '../firebase/imagenes.js';
-import { calcularTotales, registrarVenta } from '../firebase/ventas.js';
+import { calcularTotales, registrarVenta, anularVenta } from '../firebase/ventas.js';
 import { escucharCajaAbierta } from '../firebase/caja.js';
 import { alEscanear, simularLectura } from '../hardware/escaner.js';
 import {
@@ -44,6 +44,7 @@ let productos = [];
 let categoriaActiva = 'Todas';
 let cobrando = false;
 let cajaAbierta = null;
+let ventaEnPantalla = null;
 
 /** codigoBarras -> { codigoBarras, nombre, precio, impuesto, cantidad, existencia } */
 const carrito = new Map();
@@ -362,6 +363,7 @@ function dibujarPagoRapido() {
 function prepararEventos() {
   buscador.addEventListener('input', dibujarCatalogo);
   prepararAgregarRapido();
+  prepararModalVenta();
 
   elemento('categorias').addEventListener('click', (evento) => {
     const boton = evento.target.closest('[data-categoria]');
@@ -437,6 +439,111 @@ function prepararEventos() {
   });
 
   elemento('cobrar').addEventListener('click', cobrar);
+}
+
+// ------------------------------------------------------- venta ya cobrada
+
+function prepararModalVenta() {
+  const modal = elemento('modal-venta');
+
+  const cerrar = () => {
+    modal.classList.add('oculto');
+    ventaEnPantalla = null;
+    campoRecibido.focus();
+  };
+
+  elemento('venta-listo').addEventListener('click', cerrar);
+
+  // Tocar fuera del recuadro tambien cierra.
+  modal.addEventListener('click', (evento) => {
+    if (evento.target === modal) cerrar();
+  });
+
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape' && !modal.classList.contains('oculto')) cerrar();
+  });
+
+  elemento('venta-reimprimir').addEventListener('click', async () => {
+    if (!ventaEnPantalla) return;
+    try {
+      // Sin abrir el cajon: ya se abrio al cobrar y no hay dinero que entre.
+      await imprimirTicket(ventaEnPantalla, { abrirCajonAlFinal: false });
+    } catch (fallo) {
+      console.error('Error reimprimiendo:', fallo);
+      avisarError(fallo.message || 'No se pudo reimprimir el ticket.');
+    }
+  });
+
+  elemento('venta-editar').addEventListener('click', alEditarFactura);
+}
+
+function mostrarVentaHecha(venta) {
+  ventaEnPantalla = venta;
+
+  elemento('venta-numero').textContent = venta.numero;
+  elemento('venta-cambio').textContent = formatearDinero(venta.cambio);
+  elemento('venta-recibido').textContent = formatearDinero(venta.recibido);
+  elemento('venta-total').textContent = formatearDinero(venta.total);
+
+  elemento('venta-detalle').innerHTML = venta.articulos
+    .map(
+      (a) => `
+      <div class="venta-hecha__linea">
+        <span>${a.cantidad} x ${escaparHtml(a.nombre)}</span>
+        <span>${formatearDinero(a.precio * a.cantidad)}</span>
+      </div>`
+    )
+    .join('');
+
+  elemento('modal-venta').classList.remove('oculto');
+  elemento('venta-listo').focus();
+}
+
+/**
+ * Devuelve los productos al cobro para corregir la venta.
+ *
+ * La venta ya existe en la base: consumio correlativo, descontó existencias y
+ * sumo al resumen del dia. Por eso primero se anula —lo que repone el stock y
+ * resta del resumen— y recien despues se rearma el carrito. Al cobrar de nuevo
+ * se emite un ticket nuevo, y el anulado queda registrado con su rastro.
+ */
+async function alEditarFactura() {
+  if (!ventaEnPantalla) return;
+
+  const seguir = await confirmar(
+    `Editar la factura ${ventaEnPantalla.numero}`,
+    'Se anula esta factura, vuelven las existencias al inventario y los productos ' +
+      'regresan al cobro. El ticket anulado queda registrado. Al cobrar de nuevo se ' +
+      'emite un numero distinto.',
+    'Anular y editar'
+  );
+  if (!seguir) return;
+
+  const boton = elemento('venta-editar');
+  boton.disabled = true;
+
+  try {
+    await anularVenta(ventaEnPantalla.id, sesion);
+
+    // El carrito se rearma con lo que tenia la venta anulada.
+    carrito.clear();
+    for (const articulo of ventaEnPantalla.articulos) {
+      carrito.set(articulo.codigoBarras, { ...articulo });
+    }
+
+    campoRecibido.value = String(ventaEnPantalla.recibido ?? '');
+    elemento('modal-venta').classList.add('oculto');
+    ventaEnPantalla = null;
+
+    dibujarTicket();
+    dibujarCatalogo();
+    advertencia('Factura anulada. Corrija lo que haga falta y vuelva a cobrar.');
+  } catch (fallo) {
+    console.error('Error anulando la venta:', fallo);
+    avisarError(fallo.message || 'No se pudo anular la factura.');
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 /**
@@ -560,10 +667,10 @@ async function cobrar() {
       advertencia(`Venta ${venta.numero} guardada, pero no se pudo imprimir el ticket.`);
     }
 
-    exito(`Venta ${venta.numero} cobrada. Cambio: ${formatearDinero(venta.cambio)}`);
     vaciar();
     buscador.value = '';
     dibujarCatalogo();
+    mostrarVentaHecha(venta);
   } catch (fallo) {
     console.error('Error registrando la venta:', fallo);
     avisarError(fallo.message || 'No se pudo registrar la venta.');

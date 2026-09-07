@@ -16,6 +16,7 @@
 import { comandos } from './escpos.js';
 import { svgCodigoBarras } from './codigobarras.js';
 import { formatearDinero, formatearFechaHora, pluralizarUnidad } from '../util/formato.js';
+import { importeEnLetras } from '../util/numeroletras.js';
 
 const CLAVE_MODO = 'mercado.impresora.modo';
 const CLAVE_BAUDIOS = 'mercado.impresora.baudios';
@@ -29,11 +30,26 @@ const CLAVE_BAUDIOS = 'mercado.impresora.baudios';
 export const BAUDIOS = [9600, 19200, 38400, 57600, 115200];
 const ANCHO_TICKET = 42; // caracteres por linea en papel de 80 mm, fuente A
 
+/** Arma el correlativo completo: 000-000-00-00000123 */
+export function numeroDeFactura(venta) {
+  const digitos = String(venta.correlativo ?? venta.numero ?? '').replace(/\D/g, '');
+  return `${NEGOCIO.facturaPrefijo}-${digitos.padStart(8, '0')}`;
+}
+
 export const NEGOCIO = {
+  rotulo: 'MERCADITO',
   nombre: 'EL AHORRO FAMILIAR',
-  direccion: 'Direccion del negocio',
-  telefono: 'Tel: 0000-0000',
-  rtn: 'RTN: 0000-0000-000000',
+
+  /*
+   * Correlativo del SAR: establecimiento-punto de emision-tipo de documento.
+   * Los ocho digitos finales los pone el numero de venta.
+   *
+   * Estos son valores de relleno. Cuando tenga su CAI, reemplacelos por los
+   * que le autorizo el SAR; una factura fiscal necesita ademas el CAI impreso
+   * y el rango y fecha limite de emision.
+   */
+  facturaPrefijo: '000-000-00',
+  direccion: 'BARRIO SAN ANTONIO, LA PAZ',
   pie: 'Gracias por su compra!',
 };
 
@@ -273,6 +289,21 @@ export async function abrirCajon() {
 
 // ---------------------------------------------------------------- tickets
 
+/** Corta un texto en lineas que quepan a lo ancho, sin partir palabras. */
+function envolverTexto(texto, ancho) {
+  const lineas = [];
+  let actual = '';
+
+  for (const palabra of String(texto).split(' ')) {
+    if (!actual.length) actual = palabra;
+    else if (actual.length + 1 + palabra.length <= ancho) actual += ` ${palabra}`;
+    else { lineas.push(actual); actual = palabra; }
+  }
+  if (actual) lineas.push(actual);
+
+  return lineas;
+}
+
 /**
  * Imprime un recibo de venta.
  * venta = { numero, fecha, cajero, articulos:[{nombre,cantidad,precio,total}],
@@ -283,13 +314,20 @@ export async function imprimirTicket(venta, { abrirCajonAlFinal = true } = {}) {
 
   const c = comandos().inicializar();
 
-  c.alinear(1).tamano(2, 2).negrita(true).linea(NEGOCIO.nombre).negrita(false).tamano(1, 1);
-  c.linea(NEGOCIO.direccion).linea(NEGOCIO.telefono).linea(NEGOCIO.rtn);
+  const fecha = venta.fecha instanceof Date ? venta.fecha : new Date();
+
+  c.alinear(1).tamano(2, 2).negrita(true);
+  c.linea(NEGOCIO.rotulo).linea(`"${NEGOCIO.nombre}"`);
+  c.negrita(false).tamano(1, 1);
+  c.linea(NEGOCIO.direccion);
+  c.separador('=', ANCHO_TICKET);
+
+  c.negrita(true).linea(`FACTURA ${numeroDeFactura(venta)}`).negrita(false);
   c.separador('=', ANCHO_TICKET);
 
   c.alinear(0);
-  c.columnas(`Ticket: ${venta.numero}`, formatearFechaHora(venta.fecha), ANCHO_TICKET);
-  c.linea(`Cajero: ${venta.cajero}`);
+  c.linea(`FECHA: ${fecha.toLocaleDateString('es-HN')} ${fecha.toLocaleTimeString('es-HN')}`);
+  c.linea(`Cajero: ${venta.cajero || ''}`);
   c.separador('-', ANCHO_TICKET);
 
   for (const articulo of venta.articulos) {
@@ -315,8 +353,15 @@ export async function imprimirTicket(venta, { abrirCajonAlFinal = true } = {}) {
   }
   if (venta.metodoPago) c.linea(`Pago: ${venta.metodoPago}`);
 
+  // El monto en letras, envuelto a lo ancho del papel.
+  c.separador('-', ANCHO_TICKET);
+  c.alinear(1);
+  for (const linea of envolverTexto(importeEnLetras(venta.total), ANCHO_TICKET)) {
+    c.linea(linea);
+  }
+
   c.separador('=', ANCHO_TICKET);
-  c.alinear(1).linea(NEGOCIO.pie);
+  c.negrita(true).linea('!GRACIAS POR SU COMPRA!').negrita(false);
   if (venta.numero) c.codigoBarras(String(venta.numero), { altura: 50, ancho: 2 });
 
   c.avanzar(3).cortar();
@@ -509,6 +554,25 @@ function envoltura(cuerpo) {
   td { padding: 2px 0; vertical-align: top; }
   .der { text-align: right; white-space: nowrap; }
 
+  /* El correlativo enmarcado: es lo que se busca al reclamar una compra. */
+  .factura {
+    margin: 2mm 0 1mm;
+    padding: 1mm 0;
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+    text-align: center;
+    font-size: 1.08em;
+  }
+
+  /* El monto en letras da fe si el termico se desvanece. */
+  .letras {
+    margin-top: 2mm;
+    padding: 1.5mm 0;
+    border-top: 1px dashed #000;
+    text-align: center;
+    line-height: 1.3;
+  }
+
   /* Etiqueta de estante */
   .etiqueta { padding: 2mm 0; }
   .etiqueta .enorme { margin: 1mm 0; }
@@ -531,23 +595,31 @@ function htmlTicket(venta) {
     )
     .join('');
 
+  const fecha = venta.fecha instanceof Date ? venta.fecha : new Date();
+
   return envoltura(`
-    <div class="centro grande">${escapar(NEGOCIO.nombre)}</div>
-    <div class="centro">${escapar(NEGOCIO.direccion)}<br>${escapar(NEGOCIO.telefono)}<br>${escapar(NEGOCIO.rtn)}</div>
+    <div class="centro grande">${escapar(NEGOCIO.rotulo)}</div>
+    <div class="centro grande">"${escapar(NEGOCIO.nombre)}"</div>
+    <div class="centro chico">${escapar(NEGOCIO.direccion)}</div>
+
+    <div class="factura">FACTURA ${escapar(numeroDeFactura(venta))}</div>
+    <div>FECHA: ${fecha.toLocaleDateString('es-HN')} ${fecha.toLocaleTimeString('es-HN')}</div>
+    <div>Cajero: ${escapar(venta.cajero || '')}</div>
     <hr>
-    <div class="fila"><span>Ticket: ${escapar(venta.numero)}</span><span>${formatearFechaHora(venta.fecha)}</span></div>
-    <div>Cajero: ${escapar(venta.cajero)}</div>
-    <hr>
+
     <table>${articulos}</table>
     <hr>
+
     <div class="fila"><span>Subtotal</span><span>${formatearDinero(venta.subtotal)}</span></div>
     <div class="fila"><span>ISV</span><span>${formatearDinero(venta.impuesto)}</span></div>
     <div class="fila enorme"><span>TOTAL</span><span>${formatearDinero(venta.total)}</span></div>
     ${venta.recibido != null ? `
     <div class="fila"><span>Recibido</span><span>${formatearDinero(venta.recibido)}</span></div>
     <div class="fila grande"><span>CAMBIO</span><span>${formatearDinero(venta.cambio)}</span></div>` : ''}
+
+    <div class="letras">${escapar(importeEnLetras(venta.total))}</div>
     <hr>
-    <div class="centro">${escapar(NEGOCIO.pie)}</div>
+    <div class="centro grande">¡GRACIAS POR SU COMPRA!</div>
   `);
 }
 

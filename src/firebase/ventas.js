@@ -116,6 +116,9 @@ export async function registrarVenta({ articulos, recibido, cajaId }, sesion) {
     return {
       id: refVenta.id,
       numero,
+      // El correlativo va explicito: es lo que arma el numero de factura del
+      // SAR, y deducirlo del texto de `numero` seria fragil.
+      correlativo,
       cajaId,
       fecha: new Date(),
       cajero: sesion.nombre,
@@ -156,4 +159,54 @@ export async function ventasEntre(desde, hasta) {
 
   const instantanea = await getDocs(consulta);
   return instantanea.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+/**
+ * Anula una venta ya cobrada y deja todo como si no hubiera ocurrido:
+ * repone las existencias y resta del resumen del dia en que se cobro.
+ *
+ * El documento NO se borra: se marca. Un ticket cobrado es respaldo fiscal, y
+ * ademas conviene que quede rastro de quien anulo y cuando. Los reportes no lo
+ * cuentan porque el resumen ya fue descontado.
+ *
+ * Es idempotente: si la venta ya estaba anulada no vuelve a descontar.
+ */
+export async function anularVenta(ventaId, sesion, motivo = 'Correccion en caja') {
+  return runTransaction(db, async (transaccion) => {
+    const refVenta = doc(db, COLECCION, ventaId);
+    const instantanea = await transaccion.get(refVenta);
+
+    if (!instantanea.exists()) throw new Error('La venta no existe.');
+
+    const venta = instantanea.data();
+    if (venta.anulada) return { numero: venta.numero, yaEstaba: true };
+
+    const fechaVenta = venta.fecha?.toDate?.() || new Date();
+
+    transaccion.update(refVenta, {
+      anulada: true,
+      anuladaEn: serverTimestamp(),
+      anuladaPor: sesion.nombre,
+      anuladaPorUid: sesion.uid,
+      motivoAnulacion: String(motivo || '').trim(),
+    });
+
+    // Resta del resumen del dia original, no del de hoy.
+    transaccion.set(
+      referenciaDia(fechaVenta),
+      aporteDeVenta(venta, { signo: -1, dia: fechaVenta }),
+      { merge: true }
+    );
+
+    // Lo vendido vuelve al inventario.
+    for (const articulo of venta.articulos || []) {
+      transaccion.update(doc(db, 'productos', articulo.codigoBarras), {
+        existencia: increment(Number(articulo.cantidad) || 0),
+        actualizadoEn: serverTimestamp(),
+        actualizadoPor: sesion.correo,
+      });
+    }
+
+    return { numero: venta.numero, yaEstaba: false };
+  });
 }

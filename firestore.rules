@@ -65,7 +65,19 @@ service cloud.firestore {
       allow read: if autorizado();
       allow create: if autorizado()
                     && request.resource.data.usuarioUid == request.auth.uid;
-      allow update, delete: if false;
+
+      // Lo unico editable de una venta es su anulacion, y solo en un sentido:
+      // marcarla. Ni se puede reactivar ni se puede tocar el importe.
+      //
+      // get('anulada', false) y no resource.data.anulada: una venta que nunca
+      // se anulo no tiene ese campo, y leer un campo inexistente hace fallar
+      // la evaluacion entera en vez de devolver null.
+      allow update: if autorizado()
+                    && resource.data.get('anulada', false) == false
+                    && request.resource.data.get('anulada', false) == true
+                    && soloCampos(['anulada', 'anuladaEn', 'anuladaPor',
+                                   'anuladaPorUid', 'motivoAnulacion']);
+      allow delete: if false;
     }
 
     // ---------- cajas ----------
