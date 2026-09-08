@@ -13,23 +13,19 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { leerLlave } from './llave.js';
 import { initializeApp, cert } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const rutaLlave = join(raiz, 'serviceAccountKey.json');
 const rutaDatos = join(raiz, 'respaldo', 'datos.json');
 
-if (!existsSync(rutaLlave)) {
-  console.error('\nFalta serviceAccountKey.json en la raiz del proyecto.\n');
-  process.exit(1);
-}
 if (!existsSync(rutaDatos)) {
   console.error('\nFalta respaldo/datos.json.\n');
   process.exit(1);
 }
 
-const llave = JSON.parse(readFileSync(rutaLlave, 'utf8'));
+const llave = leerLlave();
 initializeApp({ credential: cert(llave), projectId: llave.project_id });
 const db = getFirestore();
 

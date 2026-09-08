@@ -35,7 +35,11 @@ porque la app nunca llama a `createUserWithEmailAndPassword`.)
 
 Descargue la llave de cuenta de servicio en
 **Configuracion del proyecto → Cuentas de servicio → Generar nueva clave privada**,
-guardela como `serviceAccountKey.json` en la raiz (ya esta en `.gitignore`) y corra:
+guardela **fuera del proyecto**, en `%USERPROFILE%\.delicius\serviceAccountKey.json`, y corra:
+
+> No la deje en la raiz del proyecto: `npm run dev` sirve por HTTP todo lo que
+> haya ahi, y la llave quedaria descargable desde el navegador. Los scripts la
+> buscan en esa carpeta, o donde apunte la variable `FIREBASE_LLAVE`.
 
 ```bash
 npm run usuarios

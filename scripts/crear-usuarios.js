@@ -16,12 +16,12 @@ import { readFileSync, existsSync } from 'node:fs';
 import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { initializeApp, cert, applicationDefault } from 'firebase-admin/app';
+import { leerLlave } from './llave.js';
+import { initializeApp, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
-const rutaLlave = process.env.FIREBASE_LLAVE || join(raiz, 'serviceAccountKey.json');
 
 const DOMINIO = 'deliciuscondimentos.com';
 
@@ -64,27 +64,6 @@ const USUARIOS = [
   },
 ];
 
-function credenciales() {
-  if (existsSync(rutaLlave)) {
-    const datos = JSON.parse(readFileSync(rutaLlave, 'utf8'));
-    return { credencial: cert(datos), proyecto: datos.project_id };
-  }
-  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    return { credencial: applicationDefault(), proyecto: process.env.GOOGLE_CLOUD_PROJECT };
-  }
-  console.error(`
-No se encontro la llave de la cuenta de servicio.
-
-  1. Abra https://console.firebase.google.com/project/delicius-condimentos/settings/serviceaccounts/adminsdk
-  2. Presione "Generar nueva clave privada".
-  3. Guarde el archivo como serviceAccountKey.json en la raiz del proyecto.
-     (ya esta en .gitignore, no se sube al repositorio)
-  4. Vuelva a correr: npm run usuarios
-`);
-  process.exit(1);
-}
-
-const llave = credenciales();
 initializeApp({ credential: llave.credencial, projectId: llave.proyecto });
 
 const auth = getAuth();
