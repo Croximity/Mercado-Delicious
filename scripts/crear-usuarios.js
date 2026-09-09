@@ -51,6 +51,13 @@ function generarClave() {
 
 const USUARIOS = [
   {
+    // Por encima del administrador: autoriza los dispositivos que pueden operar.
+    correo: `programador@${DOMINIO}`,
+    clave: process.env.CLAVE_PROGRAMADOR || generarClave(),
+    nombre: 'Programador',
+    rol: 'programador',
+  },
+  {
     correo: `admin@${DOMINIO}`,
     clave: process.env.CLAVE_ADMIN || generarClave(),
     nombre: 'Administrador',

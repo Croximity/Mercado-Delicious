@@ -199,3 +199,6 @@ body[data-rol="cajero"] .solo-admin { display: none !important; }
 }
 
 .hardware__select option { color: var(--tinta); background: var(--papel); }
+
+/* Enlaces exclusivos del programador: ni el admin ni el cajero los ven. */
+body:not([data-rol="programador"]) .solo-programador { display: none !important; }

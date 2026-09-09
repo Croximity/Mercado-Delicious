@@ -29,7 +29,6 @@ export const MOTIVOS_EGRESO = [
   'Retiro a caja fuerte',
   'Pago a proveedor',
   'Compra de insumos',
-  'Vuelto / cambio',
   'Otro',
 ];
 

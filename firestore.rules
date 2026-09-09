@@ -13,8 +13,14 @@ service cloud.firestore {
       return request.auth.token.rol;
     }
 
+    // El programador esta por encima del administrador: puede todo lo que el
+    // administrador puede, y ademas autoriza dispositivos.
+    function esProgramador() {
+      return autenticado() && rol() == 'programador';
+    }
+
     function esAdministrador() {
-      return autenticado() && rol() == 'administrador';
+      return autenticado() && (rol() == 'administrador' || rol() == 'programador');
     }
 
     function esCajero() {
@@ -28,7 +34,8 @@ service cloud.firestore {
      * exigiendo el claim solo entran los usuarios que creo el administrador.
      */
     function autorizado() {
-      return autenticado() && (rol() == 'administrador' || rol() == 'cajero');
+      return autenticado() && (rol() == 'administrador' || rol() == 'cajero'
+                               || rol() == 'programador');
     }
 
     // Solo cambian los campos indicados (usado para que el cajero mueva existencias)
@@ -106,6 +113,28 @@ service cloud.firestore {
     match /resumenes/{dia} {
       allow read: if esAdministrador();
       allow write: if autorizado();
+    }
+
+    // ---------- dispositivos ----------
+    //
+    // Cualquiera con sesion puede pedir permiso para su dispositivo y consultar
+    // su propio estado, pero SOLO el programador puede aprobarlo. Esa es la
+    // parte que de verdad se sostiene del lado del servidor: un cajero no puede
+    // autoaprobarse aunque manipule la aplicacion.
+    match /dispositivos/{id} {
+      allow read: if autorizado();
+
+      // Alta de la solicitud: nace sin aprobar, siempre.
+      allow create: if autorizado()
+                    && request.resource.data.aprobado == false
+                    && request.resource.data.solicitadoPorUid == request.auth.uid;
+
+      // Marca de vida: no puede tocar la aprobacion.
+      allow update: if autorizado()
+                    && soloCampos(['ultimoAccesoEn', 'ultimoAccesoPor']);
+
+      // Aprobar, revocar o renombrar: exclusivo del programador.
+      allow update, delete: if esProgramador();
     }
 
     // ---------- contadores ----------

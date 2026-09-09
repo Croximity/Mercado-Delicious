@@ -13,6 +13,8 @@ export default defineConfig({
         cobro: pagina('./cobro.html'),
         caja: pagina('./caja.html'),
         reportes: pagina('./reportes.html'),
+        dispositivo: pagina('./dispositivo.html'),
+        dispositivos: pagina('./dispositivos.html'),
       },
     },
   },

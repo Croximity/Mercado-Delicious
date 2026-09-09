@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Dispositivo pendiente · El Ahorro Familiar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/dispositivos.css">
+</head>
+<body>
+  <main class="espera">
+    <div class="espera__tarjeta">
+      <div class="espera__icono" id="icono">🔒</div>
+      <h1 class="espera__titulo" id="titulo">Este dispositivo necesita autorizacion</h1>
+      <p class="espera__texto" id="texto">
+        Antes de poder operar, el programador tiene que autorizar este equipo.
+        Pasele el codigo de abajo.
+      </p>
+
+      <div class="espera__codigo">
+        <span>Codigo del dispositivo</span>
+        <strong id="codigo">——————</strong>
+      </div>
+
+      <p class="espera__detalle" id="detalle">—</p>
+
+      <div class="espera__estado" id="estado">
+        <span class="espera__punto"></span>
+        Esperando aprobacion… esta pantalla avanza sola.
+      </div>
+
+      <button type="button" class="boton boton--suave boton--bloque" id="salir">
+        Cerrar sesion
+      </button>
+    </div>
+  </main>
+
+  <script type="module" src="/src/paginas/dispositivo.js"></script>
+</body>
+</html>

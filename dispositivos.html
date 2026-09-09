@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10603a">
+  <title>Dispositivos · El Ahorro Familiar</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
+  <link rel="stylesheet" href="/src/estilos/base.css">
+  <link rel="stylesheet" href="/src/estilos/shell.css">
+  <link rel="stylesheet" href="/src/estilos/dispositivos.css">
+</head>
+<body>
+  <header class="panel-superior">
+    <div class="panel-superior__logo"><span>🛒</span> El Ahorro Familiar</div>
+    <nav class="panel-superior__nav">
+      <a class="panel-superior__enlace panel-superior__enlace--activo" href="/dispositivos.html">Dispositivos</a>
+      <a class="panel-superior__enlace" href="/inventario.html">Inventario</a>
+      <a class="panel-superior__enlace" href="/reportes.html">Reportes</a>
+    </nav>
+    <div class="panel-superior__espacio"></div>
+    <div class="panel-superior__usuario">
+      <strong id="nombre-usuario">—</strong>
+      <small id="rol-usuario">—</small>
+    </div>
+    <button type="button" class="boton boton--suave boton--chico" id="boton-salir">Cerrar sesion</button>
+  </header>
+
+  <main class="gestion">
+    <header class="gestion__encabezado">
+      <h1 class="gestion__titulo">Dispositivos autorizados</h1>
+      <p class="gestion__texto">
+        Ningun equipo puede operar la caja hasta que usted lo apruebe aqui.
+        El usuario le dictara el codigo que ve en su pantalla.
+      </p>
+    </header>
+
+    <section class="bloque-dispositivos">
+      <h2 class="bloque-dispositivos__titulo">
+        Esperando aprobacion
+        <span class="marca marca--alerta" id="contador-pendientes">0</span>
+      </h2>
+      <div id="lista-pendientes"></div>
+      <div class="vacio oculto" id="sin-pendientes">
+        <span class="vacio__icono">✅</span>
+        No hay solicitudes pendientes.
+      </div>
+    </section>
+
+    <section class="bloque-dispositivos">
+      <h2 class="bloque-dispositivos__titulo">
+        Autorizados
+        <span class="marca marca--ok" id="contador-aprobados">0</span>
+      </h2>
+      <div id="lista-aprobados"></div>
+      <div class="vacio oculto" id="sin-aprobados">
+        <span class="vacio__icono">📱</span>
+        Todavia no hay dispositivos autorizados.
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/paginas/dispositivos.js"></script>
+</body>
+</html>
